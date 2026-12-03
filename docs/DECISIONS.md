@@ -15,6 +15,14 @@
 - **Hooks and updates:** pre-commit uses local hooks only (no hook downloads).
   Dependabot proposes uv and Actions updates with a 7-day cooldown; Compose
   image digests are updated by hand.
+- **Postgres access (M1):** pg8000 1.31.6 (BSD-3-Clause; pulls asn1crypto MIT,
+  python-dateutil BSD-3-Clause, scramp MIT-0, tzdata Apache-2.0). Chosen over
+  psycopg (LGPL) and over SQLAlchemy/Alembic to keep the dependency count low;
+  migrations are plain paired `.up.sql`/`.down.sql` files run in a transaction.
+- **Evidence model (M1):** `evidence` rows are immutable observations with an
+  `origin` of live, recorded or synthetic. Each is exactly one of stored bytes,
+  a 304 pointer to an earlier observation, or a recorded refusal. SimHash is a
+  near-duplicate hint only; sources are never merged on similarity.
 - **Services:** Valkey (BSD-3-Clause) for the shared quota service. Remove
   legacy Temporal auto-setup and optional UI/storage images from the default
   stack. Add supported, digest-pinned Temporal deployment at M4 with its own roles.

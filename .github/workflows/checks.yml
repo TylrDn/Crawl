@@ -21,7 +21,21 @@ jobs:
       - name: Audit locked packages against the dated advisory snapshot and license review
         run: uv run --offline --frozen python scripts/audit.py
       - run: uv run --offline --frozen ruff check . && uv run --offline --frozen ruff format --check .
-      - run: uv run --offline --frozen pytest -q
+      - name: Start disposable Postgres and Valkey
+        shell: bash
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "CRAWL_TEST_PASSWORD=$password" >> "$GITHUB_ENV"
+          CRAWL_TEST_PASSWORD="$password" docker compose up --wait --wait-timeout 120
+          test "$(docker compose exec -T valkey valkey-cli ping)" = PONG
+      - name: Tests (a missing service fails instead of skipping)
+        run: uv run --offline --frozen pytest -q
+        env:
+          CRAWL_REQUIRE_SERVICES: "1"
+      - name: Stop disposable services
+        if: always()
+        run: docker compose down -v
       - run: uv run --offline --frozen crawl --input tests/fixtures/search.json --out data/demo --terms crawler evidence
       - name: Report the plain-search baseline (quality gate stays red without labels)
         run: uv run --offline --frozen python -m crawl.evals --capture tests/fixtures/github_search/2026-12-03
@@ -36,11 +50,3 @@ jobs:
           mkdir scan
           git -C "$GITHUB_WORKSPACE" archive HEAD | tar -x -C scan
           ./gitleaks dir scan --redact --no-banner
-      - name: Exercise disposable services
-        shell: bash
-        run: |
-          export CRAWL_TEST_PASSWORD="$(openssl rand -hex 24)"
-          trap 'docker compose down -v' EXIT
-          docker compose up --wait --wait-timeout 120
-          docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U crawl_test -d crawl_test -c 'CREATE EXTENSION vector;'
-          test "$(docker compose exec -T valkey valkey-cli ping)" = PONG
