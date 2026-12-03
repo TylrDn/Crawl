@@ -27,7 +27,8 @@ jobs:
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
           echo "CRAWL_TEST_PASSWORD=$password" >> "$GITHUB_ENV"
-          CRAWL_TEST_PASSWORD="$password" docker compose up --wait --wait-timeout 120
+          export CRAWL_TEST_PASSWORD="$password"  # later steps read it from GITHUB_ENV
+          docker compose up --wait --wait-timeout 120
           test "$(docker compose exec -T valkey valkey-cli ping)" = PONG
       - name: Tests (a missing service fails instead of skipping)
         run: uv run --offline --frozen pytest -q
