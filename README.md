@@ -29,6 +29,39 @@ The demo is deliberately labeled offline, even if you supply different input.
 recorded once for tests, plus an unlabeled candidate sheet. Nothing reads GitHub
 at run time, and no relevance labels exist yet.
 
+## Run a whole job offline
+
+This runs discovery, scoring, claim checking and an approval-gated export as a
+durable job. It replays the recorded GitHub responses and uses **stand-in
+models**: simple fixed rules, not language models. The ranking it produces
+shows that the machinery works. It says nothing about result quality. There is
+no live mode.
+
+```sh
+export CRAWL_TEST_PASSWORD="$(openssl rand -hex 24)"
+docker compose up --wait
+export CRAWL_DATABASE_URL="postgresql://crawl_test:${CRAWL_TEST_PASSWORD}@127.0.0.1:55432/crawl_test"
+export CRAWL_TEMPORAL_ADDRESS=127.0.0.1:57233 CRAWL_TEMPORAL_NAMESPACE=crawl-test
+CAPTURE=tests/fixtures/github_search/2026-12-03
+
+uv run --frozen crawl-job migrate
+uv run --frozen crawl-job worker --offline-capture "$CAPTURE" &   # leave running
+uv run --frozen crawl-job start --goal "crawlers for research" --offline-capture "$CAPTURE" --export ranking.csv
+```
+
+`start` prints a `workflow_id`. With it:
+
+```sh
+uv run --frozen crawl-job status ID      # wait for "awaiting approval"; note payload_sha256
+uv run --frozen crawl-job payload ID     # read exactly what would be exported
+uv run --frozen crawl-job approve ID --approver YOUR_NAME --payload-sha256 HASH
+uv run --frozen crawl-job result ID
+```
+
+Nothing is written to `data/jobs/exports/` until the approval. The trace is in
+`data/jobs/trace.jsonl`. `pause`, `resume`, `kill` and `reject` take the same
+ID. `--query` (repeatable) limits a job to some of the recorded queries.
+
 ## What exists and what does not
 
 Everything below is proven only on recorded or synthetic inputs. Nothing has
@@ -37,7 +70,7 @@ labels exist, so there is no quality claim.
 
 | Works now (tested) | Not built or not proven |
 |---|---|
-| Offline CLI, deterministic ranking, local evidence bundle | A command or configured worker that runs a job for real; live GitHub or web access |
+| Offline CLI; `crawl-job` runs a whole job over recorded responses with stand-in models | A live mode: real GitHub or web access, a real model, production settings |
 | Advisory, license, NOTICE, pin, cooldown and secret-scan gates in CI | Human relevance labels; the 50 rubric-scored repositories in the spec |
 | Postgres migrations (up and down), immutable evidence, content-addressed blobs, a restricted worker role | A production Temporal deployment; tests use the single-process development server |
 | Egress (SSRF) policy, polite static fetcher, robots.txt, shared Valkey quota | HTML extraction, GraphQL batching, any fetch over a real socket |

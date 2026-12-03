@@ -120,7 +120,8 @@ class DiscoveryWorkflow:
                 backoff_coefficient=2.0,
                 maximum_interval=timedelta(minutes=10),
                 maximum_attempts=6,
-                non_retryable_error_types=["ValueError", "EvidenceConflict"],
+                # LookupError: a request the recording cannot answer will never succeed.
+                non_retryable_error_types=["ValueError", "EvidenceConflict", "LookupError"],
             ),
         }
         killed = {"status": "killed", "run_id": p.run_id}
