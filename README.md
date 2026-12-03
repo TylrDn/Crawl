@@ -1,56 +1,41 @@
 # Crawl
 
-Self-owned, open-source research and discovery platform with a mature, tiered web-crawling stack. A deterministic fetch layer plus a small agent team finds, scores and verifies sources (v1: open-source repos; later: sales prospects). Every claim is tied to a stored evidence snapshot.
+Find useful open-source repositories and show the evidence behind each result.
+The first executable slice ranks a **local, synthetic GitHub Search response**.
+It performs no live discovery, model calls, browser automation, or external writes.
+It is a reference implementation for the evidence contract, not a production crawler.
 
-License: Apache-2.0. Orchestration: Temporal. Docs: SPEC.md (milestones), docs/ARCHITECTURE.md, docs/SECURITY.md, docs/DECISIONS.md, CLAUDE.md (build-runner rules).
+## Run from a fresh checkout
 
-## Crawl tiers (cheapest first)
+Use Python 3.12+ and uv 0.13.4. No tokens, Docker, or `.env` needed.
 
-v1 ships tiers 1-2. Tiers 3-5 arrive in M8 once a real target needs them.
-
-1. Existing data: GitHub API/GraphQL, sitemaps, feeds; later public datasets (Common Crawl, GH Archive).
-2. Static HTTP: httpx + trafilatura/selectolax, conditional requests (ETag/Last-Modified).
-3. Bulk crawl (M8): Scrapy for large scheduled crawls of known domains.
-4. JS rendering (M8): Crawl4AI (Playwright) for pages that need a browser.
-5. Browser agent (M8): last resort for clicks/forms; sandboxed, no write tools.
-
-## Stack
-
-| Layer | Choice | License |
-|---|---|---|
-| Durable execution | Temporal | MIT |
-| System of record | PostgreSQL + pgvector | PostgreSQL |
-| Crawl (v1) | httpx, trafilatura, selectolax | BSD / Apache-2.0 |
-| Crawl (M8) | Scrapy, Crawl4AI/Playwright | BSD / Apache-2.0 |
-| Model access | In-house ModelClient interface; thin per-provider adapters over httpx or vendor SDKs; tiers and spend caps implemented in-house | ours |
-| Observability | OpenTelemetry + Langfuse (Cloud in v1, self-host in v2) | Apache-2.0 / MIT |
-| Blob store | Local disk (v1) -> SeaweedFS via S3 API (M8) | Apache-2.0 |
-| Rate limits/politeness | Redis | upstream |
-
-Not used: MinIO (community edition archived Apr 2026), self-hosted Firecrawl (AGPL), LiteLLM (compromised releases in March and October 2026; see docs/SECURITY.md).
-
-## Principles
-
-1. Deterministic fetch, agentic judgment.
-2. Every claim carries a URL and a stored snapshot; verification is code checks first, LLM entailment second.
-3. Evals first: nothing ships unless it beats the golden set.
-4. Budgets (dollars, tokens, pages) are enforced in the workflow.
-5. Idempotent activities; reproducible runs (model versions, prompts, config hash, git SHA recorded).
-6. Crawled content is untrusted input (see docs/SECURITY.md).
-7. Supply chain is untrusted too: hash-pinned lockfile, image digests, dependency cooldown.
-8. Human approval before any outbound action.
-9. Respect robots.txt and site terms; per-host politeness; minimal personal data.
-
-## Quickstart
-
-```
-cp .env.template .env
-docker compose up -d
-uv sync --frozen
-uv run pytest
-uv run python scripts/run_discovery.py --config config/discovery.yaml
+```sh
+uv sync --locked
+uv run --frozen crawl --input tests/fixtures/search.json --out data/demo --terms crawler evidence
+uv run --frozen pytest -q
+uv run --frozen ruff check .
+uv run --frozen ruff format --check .
 ```
 
-## Status
+Inspect `data/demo/results.csv`, `manifest.json`, and the exact input bytes in
+`blobs/<sha256>.json` under the same directory. The CSV points into those bytes
+using JSON Pointers. The score counts distinct query terms found in the candidate's
+name or description; ties sort by repository name. This is a baseline ranking,
+not a verified relevance judgment. A rerun needs a new output directory.
+The demo is deliberately labeled offline, even if you supply different input.
 
-Plan complete and patched; build proceeds milestone by milestone per SPEC.md. See NOTICE for third-party attributions.
+## What exists and what does not
+
+| Works now | Still to build and prove |
+|---|---|
+| Offline CLI, deterministic ranking, local evidence bundle, fixture tests | Live GitHub discovery, retrieval evaluation, static HTTP, real observations |
+| Frozen Python environment, CI checks, digest-pinned optional local service definitions | Database migrations, shared quotas, workflows, model verification, approvals |
+| Synthetic regression cases | Independently labeled held-out queries and candidate pools; no quality or scale claim yet |
+
+## Overnight development
+
+Read [CLAUDE.md](CLAUDE.md) first, then [the overnight runbook](docs/OVERNIGHT.md).
+The [spec](SPEC.md) defines M0–M8, the [architecture](docs/ARCHITECTURE.md)
+defines boundaries, and the [security policy](docs/SECURITY.md) defines
+release gates. Optional Compose services are for disposable local integrations
+only, not required for the CLI. See [the license](LICENSE) and [NOTICE](NOTICE).

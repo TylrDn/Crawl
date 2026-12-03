@@ -3,7 +3,10 @@ budget:
   usd: 5
   max_pages: 500
   max_queries: 12
-filters:
+# Future live adapter configuration. The offline CLI does not load this file.
+# Discovery scope and scoring preferences are independent: do not discard a
+# repository merely because its language, license or popularity differs.
+preferences:
   languages: [Python, TypeScript]
   min_stars: 100
   pushed_within_days: 365

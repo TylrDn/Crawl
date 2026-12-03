@@ -1,37 +1,24 @@
+# Optional disposable integration services. The offline CLI uses neither.
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
     environment:
-      POSTGRES_USER: crawl
-      POSTGRES_PASSWORD: crawl
-      POSTGRES_DB: crawl
-    ports: ["5432:5432"]
-    volumes: ["pgdata:/var/lib/postgresql/data"]
-  redis:
-    image: redis:7
-    ports: ["6379:6379"]
-  temporal:
-    image: temporalio/auto-setup:latest
-    environment:
-      DB: postgres12
-      DB_PORT: 5432
-      POSTGRES_USER: crawl
-      POSTGRES_PWD: crawl
-      POSTGRES_SEEDS: postgres
-    depends_on: [postgres]
-    ports: ["7233:7233"]
-  temporal-ui:
-    image: temporalio/ui:latest
-    environment:
-      TEMPORAL_ADDRESS: temporal:7233
-    depends_on: [temporal]
-    ports: ["8080:8080"]
-  seaweedfs:
-    profiles: ["s3"]
-    image: chrislusf/seaweedfs
-    command: server -s3 -dir=/data
-    ports: ["8333:8333"]
-    volumes: ["seaweeddata:/data"]
-volumes:
-  pgdata:
-  seaweeddata:
+      POSTGRES_DB: crawl_test
+      POSTGRES_USER: crawl_test
+      POSTGRES_PASSWORD: ${CRAWL_TEST_PASSWORD:?set a disposable local-only password}
+    ports: ["127.0.0.1:55432:5432"]
+    tmpfs: ["/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crawl_test -d crawl_test"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  valkey:
+    image: valkey/valkey:8-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc
+    ports: ["127.0.0.1:56379:6379"]
+    tmpfs: ["/data"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 10

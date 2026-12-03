@@ -1,5 +1,18 @@
 # Decisions
 
+- **Offline foundation:** zero Python runtime dependencies; standard library for
+  local replay. Dev-only tools: pytest (MIT), Ruff (MIT), uv/uv_build
+  (MIT OR Apache-2.0). Introduce the proposed application libraries only in
+  the milestones that exercise them. `uv.lock` records resolved Python packages.
+- **Secret scan:** Gitleaks CLI (MIT), pinned release archive checked by SHA-256
+  before extraction. It scans the tracked tree, not the entire Git history.
+- **Services:** Valkey (BSD-3-Clause) for the shared quota service. Remove
+  legacy Temporal auto-setup and optional UI/storage images from the default
+  stack. Add supported, digest-pinned Temporal deployment at M4 with its own roles.
+- **Coverage:** language, popularity and license are scoring preferences for
+  discovery, not dependency-admission rules. A discovered project's license
+  does not grant permission to import its code.
+
 - Orchestration: Temporal (durable execution, replay recovery, signals for human approval) chosen for long-term growth over Prefect or a Postgres job queue. Accepted cost: determinism rules and more services to operate.
 - License: Apache-2.0 (patent grant; matches ecosystem). Crawl4AI adds an attribution condition; tracked in NOTICE.
 - Model access: in-house ModelClient with thin adapters. LiteLLM rejected after compromised releases in March and October 2026.

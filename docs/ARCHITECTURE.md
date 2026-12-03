@@ -1,4 +1,7 @@
-# Architecture
+# Target architecture
+
+Only the offline baseline described in the README is implemented. Keep its
+CSV/snapshot/manifest replay contract when introducing live adapters.
 
 ## Flow
 
@@ -19,7 +22,7 @@ Scheduler/API -> Temporal DiscoveryWorkflow:
 
 ## GitHub-specific constraints
 - Search: 30 requests/min authenticated (10/min code search); up to 100 concurrent requests shared across REST and GraphQL.
-- Strategy: one shared Redis token bucket; GraphQL batching for metadata; ETag caching; search only for candidate discovery.
+- Strategy: shared Valkey token bucket; GraphQL batching for metadata; ETag caching. Record query, page, truncation and `incomplete_results`. Never imply exhaustive coverage.
 
 ## Model access
 In-house ModelClient interface: complete(), structured output, usage and cost reporting. One thin adapter per provider. Tier routing (small for expansion/extraction, strong for entailment), retries and budget caps live in our code. Local models can sit behind the same interface.
@@ -28,4 +31,9 @@ In-house ModelClient interface: complete(), structured output, usage and cost re
 runs, run_manifest, sources, repos, evidence (url, snapshot_hash, fetched_at), claims (text, evidence_ids, verdict), scores, embeddings (pgvector).
 
 ## Staged deployment
-v1: Temporal, Postgres, Redis, local blob disk, Langfuse Cloud or OTel files. M8: SeaweedFS, self-hosted Langfuse (needs Postgres, Redis, ClickHouse), Scrapy bulk crawling, Crawl4AI, browser agent.
+Local: offline CLI, then Postgres/Valkey for integration tests. M4+: Temporal
+owns jobs, bounded batches, approvals and recovery, not an unbounded activity
+history per URL. Keep observations separate from blob identity: a 304 points to
+prior bytes but has its own timestamp and headers. Never merge away a source
+because its text was similar. Use local OTel output by default. Evaluate
+SeaweedFS, browser rendering and archive ingestion only at M8.

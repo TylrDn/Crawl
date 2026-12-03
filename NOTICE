@@ -3,5 +3,6 @@ Copyright 2026 Taylor Dean
 
 Licensed under the Apache License, Version 2.0.
 
-Planned third-party attribution (applies once the dependency is added in M8):
-This project uses Crawl4AI (https://github.com/unclecode/crawl4ai) for web data extraction.
+The offline baseline does not distribute Crawl4AI. Before adding it in M8,
+review the license of the exact selected release and include its required
+attribution in both NOTICE and README. Do not claim a planned dependency is in use.

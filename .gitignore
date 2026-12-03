@@ -1,4 +1,8 @@
 .env
+.env.*
+!.env.template
+dist/
+build/
 .venv/
 __pycache__/
 *.pyc
