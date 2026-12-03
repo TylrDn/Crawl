@@ -8,6 +8,7 @@ dependencies = ["httpx==0.28.1", "opentelemetry-sdk==1.45.2", "pg8000==1.31.6", 
 
 [project.scripts]
 crawl = "crawl.cli:main"
+crawl-job = "crawl.jobs:main"
 
 [build-system]
 requires = ["uv_build==0.13.4"]

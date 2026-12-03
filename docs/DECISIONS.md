@@ -84,6 +84,10 @@
   the audit until `scripts/refresh_advisories.py` is run on that branch, because
   the snapshot must cover the new version. That is the fail-closed rule; it
   means such bumps need a manual refresh commit.
+- **Entry point:** `crawl-job` runs and steers jobs offline only. The worker
+  requires a recording and uses stand-in models (fixed rules, zero cost, named
+  `stand-in-*` in the manifest). A live mode needs a model adapter and an owner
+  decision, so the command has no switch for it.
 - **Services:** Valkey (BSD-3-Clause) for the shared quota service. Remove
   legacy Temporal auto-setup and optional UI/storage images from the default
   stack. Add supported, digest-pinned Temporal deployment at M4 with its own roles.
