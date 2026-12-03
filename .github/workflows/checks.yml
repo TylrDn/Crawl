@@ -21,14 +21,14 @@ jobs:
       - name: Audit locked packages against the dated advisory snapshot and license review
         run: uv run --offline --frozen python scripts/audit.py
       - run: uv run --offline --frozen ruff check . && uv run --offline --frozen ruff format --check .
-      - name: Start disposable Postgres and Valkey
+      - name: Start disposable Postgres, Valkey and Temporal
         shell: bash
         run: |
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
           echo "CRAWL_TEST_PASSWORD=$password" >> "$GITHUB_ENV"
           export CRAWL_TEST_PASSWORD="$password"  # later steps read it from GITHUB_ENV
-          docker compose up --wait --wait-timeout 120
+          docker compose up --wait --wait-timeout 180
           test "$(docker compose exec -T valkey valkey-cli ping)" = PONG
       - name: Tests (a missing service fails instead of skipping)
         run: uv run --offline --frozen pytest -q

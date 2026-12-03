@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Evidence-backed repository discovery"
 requires-python = ">=3.12"
 license = "Apache-2.0"
-dependencies = ["httpx==0.28.1", "pg8000==1.31.6", "valkey==6.2.0"]
+dependencies = ["httpx==0.28.1", "pg8000==1.31.6", "temporalio==1.37.0", "valkey==6.2.0"]
 
 [project.scripts]
 crawl = "crawl.cli:main"

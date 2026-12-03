@@ -108,13 +108,21 @@ def evaluate(
     )
 
 
-def persist(store: Store, run_id: str, evaluation: Evaluation) -> bool:
-    """Write scores and verified claims for a run once. A replay returns False."""
+def persist(
+    store: Store, run_id: str, evaluation: Evaluation, manifest: dict | None = None
+) -> bool:
+    """Write scores, verified claims and the run manifest once. A replay returns False."""
     run = store.conn.run
     if run("SELECT 1 FROM scores WHERE run_id = :r LIMIT 1", r=run_id):
         return False
     run("BEGIN")
     try:
+        if manifest is not None:
+            run(
+                "INSERT INTO run_manifest (run_id, manifest) VALUES (:r, CAST(:m AS jsonb))",
+                r=run_id,
+                m=json.dumps(manifest, sort_keys=True),
+            )
         for row in evaluation.ranked:
             repo_id = store.upsert_repo(row.full_name)
             kinds = {**row.parts, "stack_fit": row.fit, "final": row.score.value}

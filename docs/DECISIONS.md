@@ -46,6 +46,15 @@
   repository's own description is treated as a primary source, so a claim that
   quotes it verbatim reaches the judge; `tests/injection` keeps that residual
   risk visible as an expected failure.
+- **Durable jobs (M4):** temporalio 1.37.0 (MIT; pulls nexus-rpc MIT, protobuf
+  BSD-3-Clause, types-protobuf Apache-2.0). Tests run against
+  `temporalio/temporal` 1.10.1, the single-process development server, pinned
+  by digest. That is a test fixture, not a production deployment: a supported
+  production Temporal cluster with its own database roles is still to choose.
+- **Job shape (M4):** one workflow per run; only a run id, query strings and
+  small summaries cross the workflow boundary. Candidates are rebuilt from
+  stored evidence. After `batches_per_run` batches the job continues as new.
+  Workers connect as a member of `crawl_app` (SELECT and INSERT only).
 - **Services:** Valkey (BSD-3-Clause) for the shared quota service. Remove
   legacy Temporal auto-setup and optional UI/storage images from the default
   stack. Add supported, digest-pinned Temporal deployment at M4 with its own roles.

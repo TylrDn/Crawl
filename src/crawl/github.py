@@ -85,6 +85,38 @@ class ApiResponse:
     retry_after: float | None = None
 
 
+@dataclass(frozen=True)
+class ParsedPage:
+    total: int
+    incomplete: bool
+    names: list[tuple[int, str]]  # (item index, full_name) for well-formed items
+    skipped: list[str]
+
+
+def parse_search_page(body: bytes) -> ParsedPage | None:
+    """Read one Search response body; None if it is not a usable search page."""
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return None
+    if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
+        return None
+    total, incomplete = payload.get("total_count"), payload.get("incomplete_results")
+    if type(total) is not int or type(incomplete) is not bool:
+        return None
+    names, skipped = [], []
+    for i, item in enumerate(payload["items"]):
+        if not isinstance(item, dict):
+            skipped.append(f"/items/{i}: not an object")
+            continue
+        name = item.get("full_name")
+        if not isinstance(name, str) or not REPO_NAME.fullmatch(name):
+            skipped.append(f"/items/{i}: missing or invalid full_name")
+            continue
+        names.append((i, name))
+    return ParsedPage(total, incomplete, names, skipped)
+
+
 class GitHubClient:
     def __init__(
         self,
@@ -182,27 +214,14 @@ class GitHubClient:
         return run
 
     def _read_page(self, run: SearchRun, body: bytes, seen: set[str]) -> bool:
-        try:
-            payload = json.loads(body)
-        except ValueError:
+        parsed = parse_search_page(body)
+        if parsed is None:
             return False
-        if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
-            return False
-        total, incomplete = payload.get("total_count"), payload.get("incomplete_results")
-        if type(total) is not int or type(incomplete) is not bool:
-            return False
-        run.reported_total = total
-        run.incomplete = run.incomplete or incomplete
+        run.reported_total = parsed.total
+        run.incomplete = run.incomplete or parsed.incomplete
         page_index, number = len(run.pages) - 1, run.pages[-1].number
-        for i, item in enumerate(payload["items"]):
-            where = f"page {number} /items/{i}"
-            if not isinstance(item, dict):
-                run.skipped.append(f"{where}: not an object")
-                continue
-            name = item.get("full_name")
-            if not isinstance(name, str) or not REPO_NAME.fullmatch(name):
-                run.skipped.append(f"{where}: missing or invalid full_name")
-                continue
+        run.skipped.extend(f"page {number} {problem}" for problem in parsed.skipped)
+        for i, name in parsed.names:
             if name.casefold() in seen:
                 run.duplicates += 1
                 continue
