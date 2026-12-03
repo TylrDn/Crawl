@@ -4,14 +4,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
-import pytest
 
-from crawl.blobs import LocalDiskBlobStore
-from crawl.db import migrate
 from crawl.discover import discover
 from crawl.github import GitHubClient
 from crawl.replay import recorded_transport
-from crawl.store import Store
 
 RECORDED = Path(__file__).parent / "fixtures/github_search/2026-12-03"
 T0 = datetime(2026, 12, 3, 7, 0, tzinfo=UTC)
@@ -26,12 +22,6 @@ class Quota:
 
     def block(self, key, seconds):
         self.blocked.append((key, seconds))
-
-
-@pytest.fixture
-def store(pg, tmp_path):
-    migrate(pg)
-    return Store(pg, LocalDiskBlobStore(tmp_path / "blobs"))
 
 
 def github(transport, quota=None):

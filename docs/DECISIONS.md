@@ -34,6 +34,18 @@
 - **Not built in M2:** HTML extraction (trafilatura/selectolax) and GraphQL
   metadata batching. Neither has an acceptance test in the overnight contract
   and neither has recorded data to test against.
+- **Model layer (M3):** no new dependency. `ModelClient` is the only interface;
+  budget is reserved before each attempt and every attempt is billed. Models
+  have no tools; output outside the schema is rejected. No vendor adapter.
+- **Scoring (M3):** structured signals rank every candidate; preferences never
+  filter. Unknown signals are named and left out of a renormalized mean, not
+  treated as zero. `docs_tests` is always unknown until repository contents are
+  fetched. Scoring weights are duplicated from `config/discovery.yaml`, which
+  nothing loads yet (no YAML parser dependency).
+- **Verification (M3):** a fit score counts only with a supported claim. A
+  repository's own description is treated as a primary source, so a claim that
+  quotes it verbatim reaches the judge; `tests/injection` keeps that residual
+  risk visible as an expected failure.
 - **Services:** Valkey (BSD-3-Clause) for the shared quota service. Remove
   legacy Temporal auto-setup and optional UI/storage images from the default
   stack. Add supported, digest-pinned Temporal deployment at M4 with its own roles.

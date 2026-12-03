@@ -2,18 +2,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from crawl.blobs import LocalDiskBlobStore
-from crawl.db import migrate
-from crawl.store import EvidenceConflict, Store
+from crawl.store import EvidenceConflict
 
 T0 = datetime(2026, 12, 3, 6, 0, tzinfo=UTC)
 SHA = "a" * 64
-
-
-@pytest.fixture
-def store(pg, tmp_path):
-    migrate(pg)
-    return Store(pg, LocalDiskBlobStore(tmp_path / "blobs"))
 
 
 @pytest.fixture

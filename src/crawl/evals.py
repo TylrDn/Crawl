@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from crawl.signals import Preferences, combine, structured_signals
+
 LABEL_FIELDS = ["split", "query", "repository", "relevant", "labeler", "labeled_on", "notes"]
 API_RESULT_LIMIT = 1000  # GitHub Search serves at most the first 1000 results
 
@@ -131,13 +133,77 @@ def baseline_report(capture: Path, labels_path: Path | None, k: int = 10) -> dic
     }
 
 
+def structured_order(pool: Pool, as_of: date, prefs: Preferences) -> list[str]:
+    """Rank a pool by structured signals alone; unknown scores keep search order."""
+
+    def key(indexed: tuple[int, str]) -> tuple:
+        rank, name = indexed
+        value = combine(structured_signals(pool.items[name], as_of, prefs)).value
+        return (-(value if value is not None else -1.0), rank)
+
+    return [name for _, name in sorted(enumerate(pool.order), key=key)]
+
+
+def outside_preferences(pool: Pool, prefs: Preferences) -> dict[str, int]:
+    """How many pool items a hard filter on each preference would have removed."""
+    counts = {"language": 0, "stars": 0, "license": 0, "any": 0}
+    for item in pool.items.values():
+        stars = item.get("stargazers_count")
+        spdx = (item.get("license") or {}).get("spdx_id")
+        misses = {
+            "language": item.get("language") not in prefs.languages,
+            "stars": type(stars) is not int or stars < prefs.min_stars,
+            "license": spdx not in prefs.licenses,
+        }
+        for name, missed in misses.items():
+            counts[name] += missed
+        counts["any"] += any(misses.values())
+    return counts
+
+
+def comparison_report(
+    capture: Path,
+    labels_path: Path | None,
+    *,
+    as_of: date,
+    k: int = 10,
+    prefs: Preferences = Preferences(),
+) -> dict:
+    """Plain search and the structured ranker on the same pool and labels.
+
+    The structured ranker uses no model, so its cost is zero. Model-judged
+    ranking is not compared here: it has only run against stand-in models.
+    """
+    report = baseline_report(capture, labels_path, k)
+    pools = load_pool(capture)
+    labels = load_labels(labels_path, pools) if labels_path else Labels()
+    for query in report["queries"]:
+        key = (query["split"], query["query"])
+        pool, judged = pools[key], labels.judged.get(key, {})
+        orders = {
+            "plain_search": pool.order,
+            "structured_ranker": structured_order(pool, as_of, prefs),
+        }
+        query["systems"] = {
+            name: {"top_k": order[:k], "pool": order, **rank_metrics(order, judged, k)}
+            for name, order in orders.items()
+        }
+        query["outside_preferences"] = outside_preferences(pool, prefs)
+    report["system"] = "plain GitHub Search order versus structured-signal ranker"
+    return report
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capture", type=Path, required=True)
     parser.add_argument("--labels", type=Path)
+    parser.add_argument("--as-of", type=date.fromisoformat, required=True, help="scoring date")
     parser.add_argument("--release", action="store_true", help="exit 1 unless the gate is green")
     args = parser.parse_args()
-    report = baseline_report(args.capture, args.labels)
+    report = comparison_report(args.capture, args.labels, as_of=args.as_of)
+    for query in report["queries"]:
+        for system in query["systems"].values():
+            del system["pool"]  # keep the printed report readable
     print(json.dumps(report, indent=2))
     if args.release and report["release_gate"] != "green":
         raise SystemExit(1)

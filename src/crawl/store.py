@@ -45,6 +45,14 @@ class Store:
         sql = "INSERT INTO runs (goal, config_sha256) VALUES (:g, :c) RETURNING id"
         return str(self.conn.run(sql, g=goal, c=config_sha256)[0][0])
 
+    def upsert_repo(self, full_name: str) -> int:
+        """Return the id for a repository, matching names case-insensitively."""
+        self.conn.run(
+            "INSERT INTO repos (full_name) VALUES (:n) ON CONFLICT DO NOTHING", n=full_name
+        )
+        sql = "SELECT id FROM repos WHERE lower(full_name) = lower(:n)"
+        return self.conn.run(sql, n=full_name)[0][0]
+
     def evidence(self, evidence_id: int) -> Evidence:
         rows = self.conn.run(f"SELECT {COLUMNS} FROM evidence WHERE id = :i", i=evidence_id)
         if not rows:

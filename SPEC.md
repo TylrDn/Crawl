@@ -2,8 +2,10 @@
 
 Build in order. A milestone is done only when its acceptance tests pass, lint is clean, and the golden-set eval has not regressed.
 
-Status: partial M0 foundation plus an offline reference slice. No milestone is
-claimed complete. [Overnight gates and handoff](docs/OVERNIGHT.md) supplement
+Status: M1 acceptance tests pass. M0, M2 and M3 are implemented and tested on
+recorded and synthetic inputs but are not complete: M0 and M3 lack human
+labels, M2 lacks extraction and GraphQL batching, and nothing has run live.
+M4–M7 are not started. See the README table. [Overnight gates and handoff](docs/OVERNIGHT.md) supplement
 the acceptance tests below. Do not substitute fixture agreement for relevance.
 
 Assumed defaults (change in docs/DECISIONS.md): v1 target is repo discovery for personal/research use; model budget about 50 USD/month; runs on a single Docker host; Temporal for orchestration.

@@ -14,7 +14,7 @@ No labels exist yet. The quality gate is red until a person adds them.
 
    ```sh
    uv run --frozen python -m crawl.evals \
-     --capture tests/fixtures/github_search/2026-12-03 \
+     --capture tests/fixtures/github_search/2026-12-03 --as-of 2026-12-03 \
      --labels tests/golden/labels-v1.csv --release
    ```
 

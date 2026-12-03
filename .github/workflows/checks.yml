@@ -39,7 +39,7 @@ jobs:
         run: docker compose down -v
       - run: uv run --offline --frozen crawl --input tests/fixtures/search.json --out data/demo --terms crawler evidence
       - name: Report the plain-search baseline (quality gate stays red without labels)
-        run: uv run --offline --frozen python -m crawl.evals --capture tests/fixtures/github_search/2026-12-03
+        run: uv run --offline --frozen python -m crawl.evals --capture tests/fixtures/github_search/2026-12-03 --as-of 2026-12-03
       - name: Scan tracked source for secrets
         shell: bash
         run: |

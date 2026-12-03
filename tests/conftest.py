@@ -45,3 +45,13 @@ def valkey_clients():
     yield clients
     for client in clients:
         client.close()
+
+
+@pytest.fixture
+def store(pg, tmp_path):
+    from crawl.blobs import LocalDiskBlobStore
+    from crawl.db import migrate
+    from crawl.store import Store
+
+    migrate(pg)
+    return Store(pg, LocalDiskBlobStore(tmp_path / "blobs"))

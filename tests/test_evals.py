@@ -124,3 +124,42 @@ def test_recorded_capture_has_no_labels_so_the_gate_is_red():
     assert held["deep research agent"]["pool_size"] == 60
     assert held["deep research agent"]["search_truncated"] is True
     assert all(q["precision_at_k"] is None for q in report["queries"])
+
+
+def test_structured_ranker_is_compared_with_plain_search_on_the_same_pool():
+    from datetime import date
+
+    from crawl.evals import comparison_report
+
+    report = comparison_report(RECORDED, None, as_of=date(2026, 12, 3), k=10)
+    assert report["release_gate"] == "red" and report["labels"]["status"] == "missing"
+    held = [q for q in report["queries"] if q["split"] == "held_out"]
+    assert len(held) == 4
+    for q in held:
+        assert set(q["systems"]) == {"plain_search", "structured_ranker"}
+        for system in q["systems"].values():
+            assert len(system["top_k"]) == 10 and system["precision_at_k"] is None
+        assert sorted(q["systems"]["plain_search"]["pool"]) == sorted(
+            q["systems"]["structured_ranker"]["pool"]
+        )
+        outside = q["outside_preferences"]
+        assert set(outside) == {"language", "stars", "license", "any"}
+        assert 0 <= outside["any"] <= q["pool_size"]
+        assert outside["any"] >= max(outside["language"], outside["stars"], outside["license"])
+
+
+def test_comparison_scores_both_systems_once_labels_exist(tmp_path):
+    from datetime import date
+
+    from crawl.evals import comparison_report
+
+    root = capture(tmp_path, PAGES)
+    done = labels(
+        tmp_path, ["held_out,q,o/a,1,taylor,2026-12-04,", "held_out,q,o/b,0,taylor,2026-12-04,"]
+    )
+    report = comparison_report(root, done, as_of=date(2026, 12, 3), k=2)
+    (held,) = [q for q in report["queries"] if q["split"] == "held_out"]
+    assert held["systems"]["plain_search"]["precision_at_k"] == 0.5
+    # The pool items here carry no metadata, so the structured ranker cannot
+    # reorder them and must fall back to search order rather than invent one.
+    assert held["systems"]["structured_ranker"]["top_k"] == ["o/a", "o/b"]
