@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-03",
+  "note": "Reviewed against each distribution's declared metadata. Add a row with every new locked package.",
+  "packages": {
+    "anyio": "MIT",
+    "asn1crypto": "MIT",
+    "certifi": "MPL-2.0",
+    "colorama": "BSD-3-Clause",
+    "h11": "MIT",
+    "httpcore": "BSD-3-Clause",
+    "httpx": "BSD-3-Clause",
+    "idna": "BSD-3-Clause",
+    "iniconfig": "MIT",
+    "packaging": "Apache-2.0 OR BSD-2-Clause",
+    "pg8000": "BSD-3-Clause",
+    "pluggy": "MIT",
+    "pygments": "BSD-2-Clause",
+    "pytest": "MIT",
+    "python-dateutil": "BSD-3-Clause",
+    "ruff": "MIT",
+    "scramp": "MIT-0",
+    "typing-extensions": "PSF-2.0",
+    "tzdata": "Apache-2.0",
+    "valkey": "MIT"
+  }
+}

@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "source": "live GitHub REST API",
+  "captured_at": "2026-12-03T05:39:19+00:00",
+  "sort": "best match (API default); recorded item order is the frozen baseline",
+  "entries": [
+    {
+      "id": "dev-crawler-python",
+      "split": "dev",
+      "request": {
+        "path": "search/repositories",
+        "q": "web crawler language:python",
+        "per_page": 30,
+        "page": 1
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:38:24 GMT",
+        "link": "<https://api.github.com/search/repositories?page=2&per_page=30&q=web+crawler+language%3Apython>; rel=\"next\", <https://api.github.com/search/repositories?page=34&per_page=30&q=web+crawler+language%3Apython>; rel=\"last\"",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "1"
+      },
+      "body_sha256": "a7767789469adf834548888f6514311dc72c85bd84810b9ae76f5fa02ff5121c",
+      "body_bytes": 161551,
+      "item_count": 30
+    },
+    {
+      "id": "dev-crawler-python-p2",
+      "split": "dev",
+      "request": {
+        "path": "search/repositories",
+        "q": "web crawler language:python",
+        "per_page": 30,
+        "page": 2
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:38:29 GMT",
+        "link": "<https://api.github.com/search/repositories?page=1&per_page=30&q=web+crawler+language%3Apython>; rel=\"prev\", <https://api.github.com/search/repositories?page=3&per_page=30&q=web+crawler+language%3Apython>; rel=\"next\", <https://api.github.com/search/repositories?page=34&per_page=30&q=web+crawler+language%3Apython>; rel=\"last\", <https://api.github.com/search/repositories?page=1&per_page=30&q=web+crawler+language%3Apython>; rel=\"first\"",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "2"
+      },
+      "body_sha256": "e767a506fa76f2d8966b2da06ff5da696af67515bd287d839ea187e1dbc988a5",
+      "body_bytes": 165084,
+      "item_count": 30
+    },
+    {
+      "id": "dev-agent-framework",
+      "split": "dev",
+      "request": {
+        "path": "search/repositories",
+        "q": "llm agent framework",
+        "per_page": 30,
+        "page": 1
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:38:33 GMT",
+        "link": "<https://api.github.com/search/repositories?page=2&per_page=30&q=llm+agent+framework>; rel=\"next\", <https://api.github.com/search/repositories?page=34&per_page=30&q=llm+agent+framework>; rel=\"last\"",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "3"
+      },
+      "body_sha256": "a0e63b5333200adde9b394308f656858b996f0175734652bd1acb718da9fde65",
+      "body_bytes": 168074,
+      "item_count": 30
+    },
+    {
+      "id": "dev-scraping-llm",
+      "split": "dev",
+      "request": {
+        "path": "search/repositories",
+        "q": "web scraping llm",
+        "per_page": 30,
+        "page": 1
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:38:38 GMT",
+        "link": "<https://api.github.com/search/repositories?page=2&per_page=30&q=web+scraping+llm>; rel=\"next\", <https://api.github.com/search/repositories?page=34&per_page=30&q=web+scraping+llm>; rel=\"last\"",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "4"
+      },
+      "body_sha256": "1f2fa5356ecb370bf5e46119d7f3261c7715e8906de49f75ab28f06016efc925",
+      "body_bytes": 169514,
+      "item_count": 30
+    },
+    {
+      "id": "dev-topic-crawler",
+      "split": "dev",
+      "request": {
+        "path": "search/repositories",
+        "q": "topic:crawler topic:python",
+        "per_page": 30,
+        "page": 1
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:38:44 GMT",
+        "link": "<https://api.github.com/search/repositories?page=2&per_page=30&q=topic%3Acrawler+topic%3Apython>; rel=\"next\", <https://api.github.com/search/repositories?page=34&per_page=30&q=topic%3Acrawler+topic%3Apython>; rel=\"last\"",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "5"
+      },
+      "body_sha256": "f486cab6e486b58c7b3d41495802337ec1cc6250858488a94fd28a85c78575fa",
+      "body_bytes": 166261,
+      "item_count": 30
+    },
+    {
+      "id": "held-research-agent",
+      "split": "held_out",
+      "request": {
+        "path": "search/repositories",
+        "q": "deep research agent",
+        "per_page": 30,
+        "page": 1
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:38:49 GMT",
+        "link": "<https://api.github.com/search/repositories?page=2&per_page=30&q=deep+research+agent>; rel=\"next\", <https://api.github.com/search/repositories?page=34&per_page=30&q=deep+research+agent>; rel=\"last\"",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "6"
+      },
+      "body_sha256": "bdb03ff36c8ddb33547ac25bc892fa72f854997ff1fc0758e26739db966d9ea4",
+      "body_bytes": 177385,
+      "item_count": 30
+    },
+    {
+      "id": "held-research-agent-p2",
+      "split": "held_out",
+      "request": {
+        "path": "search/repositories",
+        "q": "deep research agent",
+        "per_page": 30,
+        "page": 2
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:38:53 GMT",
+        "link": "<https://api.github.com/search/repositories?page=1&per_page=30&q=deep+research+agent>; rel=\"prev\", <https://api.github.com/search/repositories?page=3&per_page=30&q=deep+research+agent>; rel=\"next\", <https://api.github.com/search/repositories?page=34&per_page=30&q=deep+research+agent>; rel=\"last\", <https://api.github.com/search/repositories?page=1&per_page=30&q=deep+research+agent>; rel=\"first\"",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "7"
+      },
+      "body_sha256": "7b492dd2eed40fb59eb7713a57a7dee8f3f842ed4d37843e701b060924c0e2eb",
+      "body_bytes": 173377,
+      "item_count": 30
+    },
+    {
+      "id": "held-html-markdown",
+      "split": "held_out",
+      "request": {
+        "path": "search/repositories",
+        "q": "html to markdown llm",
+        "per_page": 30,
+        "page": 1
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:38:58 GMT",
+        "link": "<https://api.github.com/search/repositories?page=2&per_page=30&q=html+to+markdown+llm>; rel=\"next\", <https://api.github.com/search/repositories?page=9&per_page=30&q=html+to+markdown+llm>; rel=\"last\"",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "8"
+      },
+      "body_sha256": "8aa68d5fba9983f2fefc75a2bcf0c725d2af8009e94580017a2e6d96350339fc",
+      "body_bytes": 166333,
+      "item_count": 30
+    },
+    {
+      "id": "held-browser-agent",
+      "split": "held_out",
+      "request": {
+        "path": "search/repositories",
+        "q": "browser automation ai agent",
+        "per_page": 30,
+        "page": 1
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:39:04 GMT",
+        "link": "<https://api.github.com/search/repositories?page=2&per_page=30&q=browser+automation+ai+agent>; rel=\"next\", <https://api.github.com/search/repositories?page=34&per_page=30&q=browser+automation+ai+agent>; rel=\"last\"",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "9"
+      },
+      "body_sha256": "43465a325501a5da340ed29713b6f7f6719e72ea26abe5052997075c43c40f76",
+      "body_bytes": 174388,
+      "item_count": 30
+    },
+    {
+      "id": "held-rag-ingestion",
+      "split": "held_out",
+      "request": {
+        "path": "search/repositories",
+        "q": "rag document ingestion pipeline",
+        "per_page": 30,
+        "page": 1
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:39:09 GMT",
+        "link": "<https://api.github.com/search/repositories?page=2&per_page=30&q=rag+document+ingestion+pipeline>; rel=\"next\", <https://api.github.com/search/repositories?page=34&per_page=30&q=rag+document+ingestion+pipeline>; rel=\"last\"",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "10"
+      },
+      "body_sha256": "bf6a5643d685265cd932f831cc8853cd88e7a9dda145cf4cbea14590ea736dd5",
+      "body_bytes": 174996,
+      "item_count": 30
+    },
+    {
+      "id": "edge-empty",
+      "split": "edge",
+      "request": {
+        "path": "search/repositories",
+        "q": "zxqv-nonexistent-crawl-fixture-9f3a",
+        "per_page": 30,
+        "page": 1
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:39:12 GMT",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "11"
+      },
+      "body_sha256": "4af480b8ee5b87b369a76c49bd22c9a783908272ebffbe97898f8ab0f0772a5f",
+      "body_bytes": 55,
+      "item_count": 0
+    },
+    {
+      "id": "edge-beyond-1000",
+      "split": "edge",
+      "request": {
+        "path": "search/repositories",
+        "q": "crawler",
+        "per_page": 30,
+        "page": 35
+      },
+      "status": 422,
+      "headers": {
+        "content-length": "134",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Thu, 03 Dec 2026 05:39:16 GMT",
+        "x-github-api-version-selected": "2022-11-28",
+        "x-github-media-type": "github.v3; format=json",
+        "x-ratelimit-limit": "30",
+        "x-ratelimit-remaining": "30",
+        "x-ratelimit-reset": "1796276362",
+        "x-ratelimit-resource": "search",
+        "x-ratelimit-used": "12"
+      },
+      "body_sha256": "faac1cd84e2b0d303b8523cb91d077288f509d990076f4351202af1313e7515c",
+      "body_bytes": 134
+    }
+  ]
+}

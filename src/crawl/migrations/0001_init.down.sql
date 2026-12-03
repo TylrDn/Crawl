@@ -1,0 +1,12 @@
+DROP TABLE embeddings;
+DROP TABLE scores;
+DROP TABLE claim_evidence;
+DROP TABLE claims;
+DROP TABLE repos;
+DROP TABLE evidence;
+DROP FUNCTION forbid_change();
+DROP TABLE blobs;
+DROP TABLE sources;
+DROP TABLE run_manifest;
+DROP TABLE runs;
+DROP EXTENSION vector;

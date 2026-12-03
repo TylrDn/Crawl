@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Evidence-backed repository discovery"
 requires-python = ">=3.12"
 license = "Apache-2.0"
-dependencies = []
+dependencies = ["httpx==0.28.1", "pg8000==1.31.6", "valkey==6.2.0"]
 
 [project.scripts]
 crawl = "crawl.cli:main"
@@ -14,7 +14,7 @@ requires = ["uv_build==0.13.4"]
 build-backend = "uv_build"
 
 [dependency-groups]
-dev = ["pytest==8.4.2", "ruff==0.14.6"]
+dev = ["pytest==9.2.0", "ruff==0.14.6"]
 
 [tool.uv]
 exclude-newer = "1 week"

@@ -15,6 +15,7 @@ uv run --frozen crawl --input tests/fixtures/search.json --out data/demo --terms
 uv run --frozen pytest -q
 uv run --frozen ruff check .
 uv run --frozen ruff format --check .
+uv run --frozen python scripts/check_policy.py
 ```
 
 Inspect `data/demo/results.csv`, `manifest.json`, and the exact input bytes in
@@ -24,13 +25,38 @@ name or description; ties sort by repository name. This is a baseline ranking,
 not a verified relevance judgment. A rerun needs a new output directory.
 The demo is deliberately labeled offline, even if you supply different input.
 
+`tests/fixtures/github_search/2026-12-03/` holds real GitHub Search responses
+recorded once for tests, plus an unlabeled candidate sheet. Nothing reads GitHub
+at run time, and no relevance labels exist yet.
+
 ## What exists and what does not
 
-| Works now | Still to build and prove |
+Everything below is proven only on recorded or synthetic inputs. Nothing has
+called GitHub, a website or a model provider at run time, and no relevance
+labels exist, so there is no quality claim.
+
+| Works now (tested) | Not built or not proven |
 |---|---|
-| Offline CLI, deterministic ranking, local evidence bundle, fixture tests | Live GitHub discovery, retrieval evaluation, static HTTP, real observations |
-| Frozen Python environment, CI checks, digest-pinned optional local service definitions | Database migrations, shared quotas, workflows, model verification, approvals |
-| Synthetic regression cases | Independently labeled held-out queries and candidate pools; no quality or scale claim yet |
+| Offline CLI, deterministic ranking, local evidence bundle | A command that runs discovery end to end; live GitHub or web access |
+| Advisory, license, pin, cooldown and secret-scan gates in CI | Human relevance labels; the 50 rubric-scored repositories in the spec |
+| Postgres migrations (up and down), immutable evidence, content-addressed blobs | Temporal workflows, approvals, exports, tracing (M4–M7) |
+| Egress (SSRF) policy, polite static fetcher, robots.txt, shared Valkey quota | HTML extraction, GraphQL batching, any fetch over a real socket |
+| GitHub Search client with coverage reporting, replayed from recorded responses | A vendor model adapter; any real model call |
+| Structured scoring, model routing with a per-run budget, two-tier claim verification, injection suite | Evidence that a real model judges fit or entailment well, or resists injection |
+
+Integration tests need the disposable services:
+
+```sh
+export CRAWL_TEST_PASSWORD="$(openssl rand -hex 24)"
+docker compose up --wait
+CRAWL_REQUIRE_SERVICES=1 uv run --frozen pytest -q
+uv run --frozen python scripts/audit.py
+uv run --frozen python -m crawl.evals --capture tests/fixtures/github_search/2026-12-03 --as-of 2026-12-03
+docker compose down -v
+```
+
+Without `CRAWL_TEST_PASSWORD` those tests skip; CI sets `CRAWL_REQUIRE_SERVICES=1`
+so a missing service fails instead.
 
 ## Overnight development
 

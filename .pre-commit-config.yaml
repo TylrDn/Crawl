@@ -1,0 +1,20 @@
+# Local hooks only: nothing is downloaded at commit time. Install Gitleaks
+# yourself (CI verifies its pinned release by SHA-256 before running it).
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: secret scan (gitleaks)
+        entry: gitleaks protect --staged --redact --no-banner
+        language: system
+        pass_filenames: false
+      - id: policy
+        name: pin and cooldown policy
+        entry: uv run --frozen python scripts/check_policy.py
+        language: system
+        pass_filenames: false
+      - id: ruff
+        name: ruff
+        entry: uv run --frozen ruff check
+        language: system
+        types: [python]

@@ -28,6 +28,16 @@ def check(root: Path) -> list[str]:
             ref = re.match(r"\s*(?:-\s*)?uses:\s*(.+)", line)
             if ref and not re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", ref[1]):
                 errors.append(f"unpinned action in {path.name}")
+    bot = (root / ".github/dependabot.yml").read_text()
+    days = [int(n) for n in re.findall(r"^\s+default-days:\s*(\d+)\s*$", bot, re.MULTILINE)]
+    if len(days) != len(re.findall(r"package-ecosystem:", bot)) or any(n < 7 for n in days):
+        errors.append("every Dependabot ecosystem needs a cooldown of at least 7 days")
+    hooks = (root / ".pre-commit-config.yaml").read_text()
+    if "gitleaks" not in hooks:
+        errors.append("pre-commit secret scan missing")
+    for repo in re.findall(r"^\s*-\s*repo:\s*(\S+)", hooks, re.MULTILINE):
+        if repo != "local":
+            errors.append(f"pre-commit hooks must be local, not {repo}")
     return errors
 
 
@@ -35,4 +45,4 @@ if __name__ == "__main__":
     problems = check(ROOT)
     if problems:
         raise SystemExit("\n".join(problems))
-    print("Dependency, action and image pin checks passed.")
+    print("Dependency, action, image, cooldown and hook policy checks passed.")
