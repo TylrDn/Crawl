@@ -1,24 +1,26 @@
 # CLAUDE.md: rules for the autonomous build runner
 
-Read SPEC.md first. Work milestone by milestone, in order.
+Read SPEC.md, docs/ARCHITECTURE.md and docs/SECURITY.md first. Work milestone by milestone, in order.
 
 ## Commands
 - Install: `uv sync`
 - Test: `uv run pytest -q`
 - Lint: `uv run ruff check . && uv run ruff format --check .`
+- Eval: `uv run python scripts/run_eval.py`
 - Infra: `docker compose up -d`
 
 ## Rules
-- Work on a branch named `build/<milestone>`; never commit to main. Commit after each milestone with its tests green.
-- Write tests first. No live network in tests: use recorded fixtures and fakes.
-- Never commit secrets. Only `.env.template` is tracked. Run a secret scan before each commit.
-- LLM and network calls only inside Temporal activities or tools, never in workflow code.
-- Every LLM call goes through the LiteLLM gateway with a per-run budget.
-- Do not add AGPL code dependencies. Prefer MIT/Apache-2.0/BSD.
-- Respect robots.txt and per-host rate limits in all fetch code.
-- Do not implement outbound email or CRM writes without the approval gate (M6).
-- If a requirement is ambiguous, choose the simplest option, document it in docs/DECISIONS.md, and continue.
-- If a milestone is blocked, stop, write the blocker in docs/BLOCKERS.md, and do not skip ahead.
+- Branch `build/<milestone>`; never commit to main. One commit per milestone with tests green.
+- Tests first. No live network in tests; use fixtures and fakes.
+- Never commit secrets; only `.env.template` is tracked. Run the secret scan before each commit.
+- LLM/network calls only inside Temporal activities or tools, never in workflow code.
+- Every LLM call goes through LiteLLM with a per-run budget.
+- No AGPL/GPL code dependencies. Prefer MIT/Apache-2.0/BSD. Pin versions.
+- All fetch code must honor robots.txt, per-host politeness, size/redirect caps and SSRF blocking.
+- Agents that read page content have no write or send tools.
+- No outbound email or CRM writes without the approval gate.
+- Do not let the golden-set eval regress; if it does, fix before continuing.
+- Ambiguity: choose the simplest option, log it in docs/DECISIONS.md, continue. Blocked: write docs/BLOCKERS.md and stop; do not skip ahead.
 
 ## Definition of done (per milestone)
-Acceptance tests in SPEC.md pass, lint passes, README quickstart still works.
+Acceptance tests in SPEC.md pass, lint clean, eval not regressed, README quickstart works.

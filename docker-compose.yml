@@ -10,11 +10,6 @@ services:
   redis:
     image: redis:7
     ports: ["6379:6379"]
-  minio:
-    image: minio/minio
-    command: server /data --console-address ":9001"
-    ports: ["9000:9000", "9001:9001"]
-    volumes: ["miniodata:/data"]
   temporal:
     image: temporalio/auto-setup:latest
     environment:
@@ -31,6 +26,12 @@ services:
       TEMPORAL_ADDRESS: temporal:7233
     depends_on: [temporal]
     ports: ["8080:8080"]
+  seaweedfs:
+    profiles: ["s3"]
+    image: chrislusf/seaweedfs
+    command: server -s3 -dir=/data
+    ports: ["8333:8333"]
+    volumes: ["seaweeddata:/data"]
 volumes:
   pgdata:
-  miniodata:
+  seaweeddata:

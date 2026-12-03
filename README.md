@@ -1,23 +1,16 @@
 # Crawl
 
-Self-owned, open-source research and discovery system. A deterministic fetch layer plus a small agent team finds, scores and verifies sources (first target: open-source repos; later: sales prospects), with every claim tied to a stored evidence snapshot.
+Self-owned, open-source research and discovery platform with a mature, tiered web-crawling stack. A deterministic fetch layer plus a small agent team finds, scores and verifies sources (v1: open-source repos; later: sales prospects). Every claim is tied to a stored evidence snapshot.
 
-License: Apache-2.0. Orchestration: Temporal. See SPEC.md for milestones and CLAUDE.md for build rules.
+License: Apache-2.0. Orchestration: Temporal. Docs: SPEC.md (milestones), docs/ARCHITECTURE.md, docs/SECURITY.md, docs/DECISIONS.md, CLAUDE.md (build-runner rules).
 
-## Architecture
+## Crawl tiers (cheapest first)
 
-```
-Scheduler/API -> Temporal workflows
-  |- Activity: query expansion (LLM via LiteLLM)
-  |- Activity: discover (GitHub API, Crawl4AI fetch; per-host rate limits in Redis)
-  |- Activity: extract -> schema JSON
-  |- Activity: evaluate + verify (LLM, 2-source rule)
-  `- Activity: export (Google Sheets / Notion / CRM) behind a human approval gate
-Postgres + pgvector: runs, URLs, dedup, entities, embeddings
-MinIO (S3): raw pages (WARC/HTML snapshots)
-Redis: rate limits, short-lived crawl state
-Langfuse + OpenTelemetry: traces, cost, evals
-```
+1. Existing data: GitHub API/GraphQL, public datasets (Common Crawl, GH Archive), sitemaps, feeds.
+2. Static HTTP: httpx + trafilatura/selectolax, conditional requests (ETag/Last-Modified).
+3. Bulk crawl: Scrapy for large scheduled crawls of known domains.
+4. JS rendering: Crawl4AI (Playwright) for pages that need a browser.
+5. Browser agent (Browser Use): last resort for clicks/forms; sandboxed, no write tools.
 
 ## Stack
 
@@ -25,27 +18,24 @@ Langfuse + OpenTelemetry: traces, cost, evals
 |---|---|---|
 | Durable execution | Temporal | MIT |
 | System of record | PostgreSQL + pgvector | PostgreSQL |
-| Crawl/extract | Crawl4AI (Playwright); Scrapy for bulk | Apache-2.0 / BSD |
-| Agent loop | Thin hand-rolled or LangGraph loop inside Temporal activities; MiroFlow optional | MIT / Apache-2.0 |
-| Model gateway | LiteLLM (provider-agnostic, spend caps) | MIT |
-| Observability | Langfuse (self-hosted) + OpenTelemetry | MIT / Apache-2.0 |
-| Object storage | MinIO (S3 API) | AGPL (run as separate service only) |
-| Cache/limits | Redis | see upstream |
+| Crawl | httpx, Scrapy, Crawl4AI/Playwright | BSD / Apache-2.0 |
+| Model gateway | LiteLLM (tiers, spend caps) | MIT |
+| Observability | OpenTelemetry + Langfuse (Cloud in v1, self-host in v2) | Apache-2.0 / MIT |
+| Blob store | Local disk (v1) -> SeaweedFS via S3 API (v2) | Apache-2.0 |
+| Rate limits/politeness | Redis | upstream |
 
-Avoid AGPL libraries as code dependencies. Self-hosted Firecrawl is AGPL-3.0 and is intentionally excluded.
+Not used: MinIO (community edition archived Apr 2026), self-hosted Firecrawl (AGPL).
 
 ## Principles
 
 1. Deterministic fetch, agentic judgment.
-2. Every claim carries a URL and a stored snapshot.
-3. Budgets (tokens, pages, dollars) are first-class config enforced in the workflow.
-4. Idempotent activities; safe to retry.
-5. Human approval before any outbound action (email, CRM writes).
-6. Respect robots.txt and site terms; per-host rate limits; minimal personal data (GDPR/CAN-SPAM).
-
-## Scoring rubric (repo discovery)
-
-License (permissive preferred), maintenance (commit in last 90 days), adoption (stars/forks, discounted for inflation), docs and tests, fit to stack.
+2. Every claim carries a URL and a stored snapshot; verification is code checks first, LLM entailment second.
+3. Evals first: nothing ships unless it beats the golden set.
+4. Budgets (dollars, tokens, pages) are enforced in the workflow.
+5. Idempotent activities; reproducible runs (model versions, prompts, config hash, git SHA recorded).
+6. Crawled content is untrusted input (see docs/SECURITY.md).
+7. Human approval before any outbound action.
+8. Respect robots.txt and site terms; per-host politeness; minimal personal data.
 
 ## Quickstart
 
@@ -59,4 +49,4 @@ uv run python scripts/run_discovery.py --config config/discovery.yaml
 
 ## Status
 
-Spec complete; implementation in progress per SPEC.md milestones.
+Plan complete; build proceeds milestone by milestone per SPEC.md.

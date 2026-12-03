@@ -14,11 +14,22 @@ scoring_weights:
   adoption: 0.15
   docs_tests: 0.15
   stack_fit: 0.25
+models:
+  small: "set in env"
+  strong: "set in env"
 verification:
   min_independent_sources: 2
+  require_primary_source_or_two: true
+  min_faithfulness: 0.95
 fetch:
   respect_robots: true
   per_host_min_interval_seconds: 2
+  max_page_bytes: 5000000
+  max_redirects: 5
+  block_private_ips: true
+github:
+  search_per_minute: 30
+  code_search_per_minute: 10
 export:
   format: csv
   require_approval: true

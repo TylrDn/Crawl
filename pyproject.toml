@@ -1,12 +1,15 @@
 [project]
 name = "crawl"
 version = "0.1.0"
-description = "Self-owned agentic research and discovery pipeline"
+description = "Self-owned agentic research and discovery platform"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }
 dependencies = [
   "temporalio",
   "httpx",
+  "trafilatura",
+  "selectolax",
+  "scrapy",
   "pydantic",
   "pyyaml",
   "psycopg[binary]",
@@ -20,7 +23,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "pytest-asyncio", "ruff"]
+dev = ["pytest", "pytest-asyncio", "ruff", "pre-commit"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
