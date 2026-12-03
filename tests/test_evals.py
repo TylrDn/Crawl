@@ -163,3 +163,47 @@ def test_comparison_scores_both_systems_once_labels_exist(tmp_path):
     # The pool items here carry no metadata, so the structured ranker cannot
     # reorder them and must fall back to search order rather than invent one.
     assert held["systems"]["structured_ranker"]["top_k"] == ["o/a", "o/b"]
+
+
+# --- regression gate (M7) -------------------------------------------------------
+
+
+def gate_report(precisions):
+    def system(value):
+        return {"precision_at_k": value}
+
+    queries = [
+        {"split": "held_out", "query": f"q{i}", "systems": {"structured_ranker": system(p)}}
+        for i, p in enumerate(precisions)
+    ]
+    queries.append({"split": "dev", "query": "d", "systems": {"structured_ranker": system(0.0)}})
+    return {"queries": queries}
+
+
+def test_regression_gate_passes_at_or_above_the_recorded_floor():
+    from crawl.evals import regression_errors
+
+    floor = {"structured_ranker": {"mean_precision_at_k": 0.5}}
+    assert regression_errors(gate_report([0.4, 0.6]), floor) == []
+    assert regression_errors(gate_report([0.9, 0.9]), floor) == []
+
+
+def test_regression_gate_fails_below_the_floor_and_ignores_dev_queries():
+    from crawl.evals import regression_errors
+
+    floor = {"structured_ranker": {"mean_precision_at_k": 0.5}}
+    assert regression_errors(gate_report([0.4, 0.5]), floor) == [
+        "structured_ranker mean precision@k on held-out queries is 0.450, below the floor 0.500"
+    ]
+
+
+def test_regression_gate_cannot_pass_on_unjudged_queries():
+    from crawl.evals import regression_errors
+
+    floor = {"structured_ranker": {"mean_precision_at_k": 0.5}}
+    assert regression_errors(gate_report([0.9, None]), floor) == [
+        "structured_ranker has held-out queries without a fully judged top k"
+    ]
+    assert regression_errors(gate_report([]), floor) == [
+        "structured_ranker has no held-out queries to evaluate"
+    ]

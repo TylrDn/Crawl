@@ -22,3 +22,14 @@ services:
       interval: 3s
       timeout: 2s
       retries: 10
+  # Single-process development server with in-memory state: for tests only,
+  # never a production Temporal deployment.
+  temporal:
+    image: temporalio/temporal:1.10.1@sha256:b228dadf9cdb6c7c02a1394b89dd76f827aac9760e458fce42f0899a10141225
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--headless", "--namespace", "crawl-test"]
+    ports: ["127.0.0.1:57233:7233"]
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "127.0.0.1:7233"]
+      interval: 3s
+      timeout: 5s
+      retries: 20

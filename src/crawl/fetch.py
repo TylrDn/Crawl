@@ -14,6 +14,7 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from crawl.egress import Refused, check_destination, system_resolver
+from crawl.trace import span
 
 REDIRECTS = {301, 302, 303, 307, 308}
 THROTTLED = {429, 503}
@@ -78,7 +79,14 @@ class Fetcher:
 
     def fetch(self, url: str, etag: str | None = None, attempt: int = 0) -> FetchResult:
         """Fetch one URL. `attempt` (0-based) scales backoff when a server throttles."""
-        return self._fetch(url, etag, attempt, check_robots=True)
+        host = urlsplit(url).hostname or ""
+        with span("tool.http.fetch", host=host, attempt=attempt, conditional=bool(etag)) as now:
+            result = self._fetch(url, etag, attempt, check_robots=True)
+            now.set("outcome", result.outcome)
+            now.set("status", result.status)
+            now.set("hops", len(result.hops))
+            now.set("refusal", result.reason)
+            return result
 
     def _fetch(self, url: str, etag: str | None, attempt: int, check_robots: bool) -> FetchResult:
         deadline = self.clock() + self.limits.total_seconds

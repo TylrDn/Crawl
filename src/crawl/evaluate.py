@@ -108,15 +108,31 @@ def evaluate(
     )
 
 
-def persist(store: Store, run_id: str, evaluation: Evaluation) -> bool:
-    """Write scores and verified claims for a run once. A replay returns False."""
+def persist(
+    store: Store, run_id: str, evaluation: Evaluation, manifest: dict | None = None
+) -> bool:
+    """Write scores, verified claims and the run manifest once. A replay returns False."""
     run = store.conn.run
     if run("SELECT 1 FROM scores WHERE run_id = :r LIMIT 1", r=run_id):
         return False
     run("BEGIN")
     try:
-        for row in evaluation.ranked:
+        if manifest is not None:
+            run(
+                "INSERT INTO run_manifest (run_id, manifest) VALUES (:r, CAST(:m AS jsonb))",
+                r=run_id,
+                m=json.dumps(manifest, sort_keys=True),
+            )
+        for position, row in enumerate(evaluation.ranked):
             repo_id = store.upsert_repo(row.full_name)
+            final = {
+                "missing": row.score.missing,
+                "position": position,
+                "evidence_id": row.evidence_id,
+                "pointer": row.pointer,
+                "query": row.query,
+                "search_rank": row.search_rank,
+            }
             kinds = {**row.parts, "stack_fit": row.fit, "final": row.score.value}
             for kind, value in kinds.items():
                 if value is not None:
@@ -127,7 +143,7 @@ def persist(store: Store, run_id: str, evaluation: Evaluation) -> bool:
                         p=repo_id,
                         k=kind,
                         v=value,
-                        d=json.dumps({"missing": row.score.missing} if kind == "final" else {}),
+                        d=json.dumps(final if kind == "final" else {}),
                     )
             for claim, verdict in row.claims:
                 claim_id = run(

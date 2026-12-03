@@ -102,3 +102,66 @@ def test_repository_passes_its_own_audit():
     assert check_licenses(ROOT) == []
     snap = json.loads((ROOT / "security/advisories.json").read_text())
     assert check_advisories(ROOT, date.fromisoformat(snap["captured_on"])) == []
+
+
+# --- NOTICE attributions (M7) ---------------------------------------------------
+
+RUNTIME_LOCK = """
+version = 1
+[[package]]
+name = "crawl"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [{ name = "alpha" }]
+
+[package.dev-dependencies]
+dev = [{ name = "devtool" }]
+
+[[package]]
+name = "alpha"
+version = "1.2.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [{ name = "beta" }]
+
+[[package]]
+name = "beta"
+version = "0.1"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "devtool"
+version = "9"
+source = { registry = "https://pypi.org/simple" }
+"""
+
+
+def notice_project(tmp_path, notice):
+    (tmp_path / "uv.lock").write_text(RUNTIME_LOCK)
+    (tmp_path / "NOTICE").write_text(notice)
+    return tmp_path
+
+
+def test_runtime_closure_follows_dependencies_and_skips_dev_tools(tmp_path):
+    from audit import runtime_packages
+
+    assert runtime_packages(notice_project(tmp_path, "")) == ["alpha", "beta"]
+
+
+def test_every_runtime_package_must_be_attributed_in_notice(tmp_path):
+    from audit import check_notice
+
+    assert check_notice(notice_project(tmp_path, "- alpha (MIT)\n- beta (MIT)\n")) == []
+    assert check_notice(notice_project(tmp_path, "- alpha (MIT)\n")) == [
+        "NOTICE has no attribution for runtime package beta"
+    ]
+    # A name inside another word is not an attribution.
+    assert check_notice(notice_project(tmp_path, "- alphabet (MIT)\n- beta (MIT)\n")) == [
+        "NOTICE has no attribution for runtime package alpha"
+    ]
+
+
+def test_repository_notice_attributes_all_runtime_packages():
+    from audit import check_notice, runtime_packages
+
+    assert check_notice(ROOT) == []
+    assert "httpx" in runtime_packages(ROOT) and "pytest" not in runtime_packages(ROOT)

@@ -41,9 +41,20 @@ class Store:
     def __init__(self, conn, blobs: BlobStore) -> None:
         self.conn, self.blobs = conn, blobs
 
-    def create_run(self, goal: str, config_sha256: str) -> str:
-        sql = "INSERT INTO runs (goal, config_sha256) VALUES (:g, :c) RETURNING id"
-        return str(self.conn.run(sql, g=goal, c=config_sha256)[0][0])
+    def create_run(self, goal: str, config_sha256: str, workflow_id: str | None = None) -> str:
+        """Create a run. With a workflow_id, a retry returns the run already created."""
+        run = self.conn.run
+        if workflow_id is None:
+            sql = "INSERT INTO runs (goal, config_sha256) VALUES (:g, :c) RETURNING id"
+            return str(run(sql, g=goal, c=config_sha256)[0][0])
+        run(
+            "INSERT INTO runs (goal, config_sha256, workflow_id) VALUES (:g, :c, :w) "
+            "ON CONFLICT (workflow_id) DO NOTHING",
+            g=goal,
+            c=config_sha256,
+            w=workflow_id,
+        )
+        return str(run("SELECT id FROM runs WHERE workflow_id = :w", w=workflow_id)[0][0])
 
     def upsert_repo(self, full_name: str) -> int:
         """Return the id for a repository, matching names case-insensitively."""

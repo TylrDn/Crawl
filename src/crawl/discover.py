@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from urllib.parse import urlencode
 
-from crawl.github import API, GitHubClient, RequestBudget, SearchRun
+from crawl.github import API, GitHubClient, RequestBudget, SearchRun, parse_search_page
 from crawl.store import Store
 
 
@@ -95,3 +95,35 @@ def discover(
         ]
         results.append(Discovery(query, search, ids, candidates))
     return results
+
+
+def candidates_for_run(store: Store, run_id: str) -> list[Found]:
+    """Rebuild a run's candidates from its stored search pages.
+
+    Jobs pass only a run id between steps, so candidates are always derived
+    from evidence. When a page was fetched on more than one attempt, the latest
+    successful one is used; the earlier observations stay in the store.
+    """
+    rows = store.conn.run(
+        "SELECT id, request_key FROM evidence WHERE run_id = :r AND status = 200 "
+        "AND blob_sha256 IS NOT NULL AND request_key LIKE 'search:%' ORDER BY id",
+        r=run_id,
+    )
+    latest: dict[tuple[str, int], tuple[int, int]] = {}
+    for evidence_id, key in rows:
+        query, _per_page, page, attempt = key.removeprefix("search:").rsplit(":", 3)
+        slot = (query, int(page[1:]))
+        if slot not in latest or int(attempt[1:]) >= latest[slot][0]:
+            latest[slot] = (int(attempt[1:]), evidence_id)
+    found: list[Found] = []
+    ranks: dict[str, int] = {}
+    seen: set[tuple[str, str]] = set()
+    for (query, _page), (_attempt, evidence_id) in sorted(latest.items()):
+        parsed = parse_search_page(store.body(evidence_id))
+        for i, name in parsed.names if parsed else []:
+            if (query, name.casefold()) in seen:
+                continue
+            seen.add((query, name.casefold()))
+            ranks[query] = ranks.get(query, 0) + 1
+            found.append(Found(name, query, ranks[query], evidence_id, f"/items/{i}"))
+    return found

@@ -37,12 +37,15 @@ labels exist, so there is no quality claim.
 
 | Works now (tested) | Not built or not proven |
 |---|---|
-| Offline CLI, deterministic ranking, local evidence bundle | A command that runs discovery end to end; live GitHub or web access |
-| Advisory, license, pin, cooldown and secret-scan gates in CI | Human relevance labels; the 50 rubric-scored repositories in the spec |
-| Postgres migrations (up and down), immutable evidence, content-addressed blobs | Temporal workflows, approvals, exports, tracing (M4–M7) |
+| Offline CLI, deterministic ranking, local evidence bundle | A command or configured worker that runs a job for real; live GitHub or web access |
+| Advisory, license, NOTICE, pin, cooldown and secret-scan gates in CI | Human relevance labels; the 50 rubric-scored repositories in the spec |
+| Postgres migrations (up and down), immutable evidence, content-addressed blobs, a restricted worker role | A production Temporal deployment; tests use the single-process development server |
 | Egress (SSRF) policy, polite static fetcher, robots.txt, shared Valkey quota | HTML extraction, GraphQL batching, any fetch over a real socket |
 | GitHub Search client with coverage reporting, replayed from recorded responses | A vendor model adapter; any real model call |
-| Structured scoring, model routing with a per-run budget, two-tier claim verification, injection suite | Evidence that a real model judges fit or entailment well, or resists injection |
+| Structured scoring, budgeted model routing, two-tier claim verification, injection suite | Evidence that a real model judges fit or entailment well, or resists injection |
+| Durable Temporal job: retry, worker restart, pause, kill switch, cancel, continue-as-new | Authentication of who may approve an export |
+| Local tracing, per-run cost in Postgres, run manifest and ranking reproduction | Langfuse or any hosted trace destination |
+| CSV export behind an approval bound to the exact payload, with an audit log | Google Sheets and Notion exporters (interface only) |
 
 Integration tests need the disposable services:
 

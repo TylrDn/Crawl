@@ -31,13 +31,17 @@ def _clean_query(raw: object) -> str | None:
     return text if 0 < len(text) <= MAX_QUERY_CHARS else None
 
 
-def expand_goal(router: Router, goal: str, max_queries: int) -> list[str]:
-    """Ask the small model for search query variants; fall back to the goal."""
-    prompt = (
+def expand_prompt(goal: str, max_queries: int) -> str:
+    return (
         "Write GitHub repository search queries for this goal. "
         f'Answer with JSON only: {{"queries": ["..."]}}, at most {max_queries}.\n'
         f"<goal>{_data(goal)}</goal>"
     )
+
+
+def expand_goal(router: Router, goal: str, max_queries: int) -> list[str]:
+    """Ask the small model for search query variants; fall back to the goal."""
+    prompt = expand_prompt(goal, max_queries)
     try:
         data = router.call("small", prompt, max_output_tokens=200, schema={"queries": [str]}).data
     except ModelOutputError:

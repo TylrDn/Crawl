@@ -107,3 +107,27 @@ def test_schema_supports_lists_of_strings():
     r, _ = router(small=FakeModel(lambda p: {"queries": ["a", 3]}), max_attempts=1)
     with pytest.raises(ModelOutputError):
         r.call("small", "x", max_output_tokens=1, schema={"queries": [str]})
+
+
+def test_budget_starts_from_what_the_run_already_spent():
+    budget = Budget(10.0, spent=9.5)
+    with pytest.raises(BudgetExceeded):
+        budget.reserve(1.0)
+
+
+def test_budget_alerts_once_when_spending_crosses_the_threshold():
+    budget = Budget(10.0, alert_at=0.8)
+    budget.settle(budget.reserve(5.0), 5.0)
+    assert budget.alerts == []
+    budget.settle(budget.reserve(3.5), 3.5)
+    assert budget.alerts == ["run budget 85% used: 8.5000 of 10.00 USD"]
+    budget.settle(budget.reserve(1.0), 1.0)
+    assert len(budget.alerts) == 1
+
+
+def test_a_refused_reservation_raises_one_alert():
+    budget = Budget(10.0)
+    for _ in range(3):
+        with pytest.raises(BudgetExceeded):
+            budget.reserve(11.0)
+    assert budget.alerts == ["run budget refused a call: 0.0000 of 10.00 USD spent"]
