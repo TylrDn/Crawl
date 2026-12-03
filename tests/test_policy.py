@@ -1,3 +1,4 @@
+import re
 import shutil
 import subprocess
 import sys
@@ -6,14 +7,19 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+# Read the current pins from the files, so a version bump does not break this test.
+PYTEST_PIN = re.search(r"pytest==[\w.]+", (ROOT / "pyproject.toml").read_text())[0]
+ACTION_SHA = re.search(
+    r"uses: \S+@([0-9a-f]{40})", (ROOT / ".github/workflows/checks.yml").read_text()
+)[1]
 
 
 @pytest.mark.parametrize(
     "filename,old,new",
     [
         ("docker-compose.yml", "image: pgvector", "image: example:latest\n    # pgvector"),
-        ("pyproject.toml", "pytest==9.2.0", "pytest>=8.4.2"),
-        (".github/workflows/checks.yml", "11d5960a326750d5838078e36cf38b85af677262", "main"),
+        ("pyproject.toml", PYTEST_PIN, PYTEST_PIN.replace("==", ">=")),
+        (".github/workflows/checks.yml", ACTION_SHA, "main"),
         (".github/dependabot.yml", "default-days: 7", "default-days: 3"),
         (
             ".github/dependabot.yml",

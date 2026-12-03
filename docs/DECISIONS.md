@@ -78,6 +78,12 @@
   no floor is recorded because there are no labels to derive one from. A
   manually triggered `release-gate` job fails until every held-out top 10 is
   judged. The injection suite runs as its own CI step.
+- **Lint rules:** `select` in `pyproject.toml` names the rule groups (the ruff
+  0.14 defaults), so upgrading ruff does not silently change them.
+- **Known friction:** a Dependabot bump of a locked Python package always fails
+  the audit until `scripts/refresh_advisories.py` is run on that branch, because
+  the snapshot must cover the new version. That is the fail-closed rule; it
+  means such bumps need a manual refresh commit.
 - **Services:** Valkey (BSD-3-Clause) for the shared quota service. Remove
   legacy Temporal auto-setup and optional UI/storage images from the default
   stack. Add supported, digest-pinned Temporal deployment at M4 with its own roles.
