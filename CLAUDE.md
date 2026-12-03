@@ -24,9 +24,10 @@ their pages. No `.env` values or fetched personal data in traces or commits.
 
 Use one branch and PR per change, from latest main; never commit to main,
 self-merge, deploy, publish releases or enable paid services. After the
-foundation PR is merged, treat the requested overnight v1 implementation as
-one integration change: one branch, one reviewable PR, separately tested
-milestone commits. Do not mix in M8 or unrelated changes.
+foundation PR is merged, treat the requested overnight implementation, the
+baseline through M3, as one integration change: one branch, one reviewable PR,
+separately tested milestone commits. M4–M7 is a later, separate change from a
+fresh checkout. Do not mix in M4 or later, or unrelated changes.
 
 Test first. Run the gates after each checkpoint, record exact commands, results,
 commit SHA, remaining risks and next step in the PR/handoff. A failed gate is

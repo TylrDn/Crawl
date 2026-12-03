@@ -5,17 +5,54 @@
 After reviewing and merging the foundation PR, start Claude Code in a **fresh
 checkout of main**, in a sandbox without production keys. Give it this prompt:
 
-> Read CLAUDE.md and docs/OVERNIGHT.md. Implement the outstanding v1 gates in
-> dependency order on one new integration branch from main, one milestone
-> checkpoint per commit, one implementation PR. Start by reproducing the README demo.
+> Read CLAUDE.md and docs/OVERNIGHT.md. Implement the outstanding gates from
+> the baseline through M3, in dependency order, on one new integration branch
+> from main, one milestone checkpoint per commit, one implementation PR. Stop
+> after M3. Start by reproducing the README demo.
 > Use fake providers and recorded/synthetic source responses; spend nothing,
 > send nothing, and deploy nothing. Run every applicable gate. Leave a reviewable
 > PR and a handoff distinguishing passes, failures, and work not run. Do not
 > self-merge, weaken gates, or represent simulated discovery as live evidence.
 
 Keep the integration branch reviewable with a per-milestone checklist in the
-PR. This is not authorization to merge it or start M8. Elapsed time is not an
-acceptance criterion.
+PR. This is not authorization to merge it or start M4 or later. Elapsed time is
+not an acceptance criterion.
+
+## Tonight's boundary and inputs
+
+- **Stop line: M3.** M4–M7 is a separate later change, started from a fresh
+  checkout of main after the M3 PR is reviewed. Their rows below are reference
+  only tonight.
+- **Docker:** the daemon may not be running in a cloud sandbox. Start `dockerd`
+  before `docker compose up --wait`. If it cannot start, record the M1
+  integration evidence as not run; do not substitute an in-memory fake.
+- **Recorded GitHub Search bytes:** `tests/fixtures/github_search/2026-12-03/`
+  holds real responses captured by `scripts/capture_github_search.py`:
+  `index.json` (request, status, allow-listed headers, body SHA-256) and exact
+  bodies. Use them for M2 parsing, pagination, coverage and the frozen
+  plain-search baseline. Do not edit them or re-run the capture from tests.
+- **Splits:** `dev` entries may guide implementation. `held_out` entries are for
+  the final comparison only; never tune ranking, prompts or thresholds on them.
+- **Labels:** `label_sheet.csv` lists the 300 recorded candidates with empty
+  label columns and must stay empty. Human labels go in a new versioned file
+  under `tests/golden/` with labeler and date. None exist yet, so the quality
+  gate stays red.
+- **Still synthetic, and must be labeled so:** 429/503 and `Retry-After`,
+  `incomplete_results: true`, 304 and conditional requests (the recorded Search
+  responses carried no `ETag`), and all repository content such as READMEs and
+  per-repository metadata. Tests on these prove handling of a shape we wrote,
+  not of GitHub's behavior.
+- **Models:** build the `ModelClient` interface, a fake and budget enforcement.
+  Write no vendor adapter tonight; one cannot be proven without a paid call.
+
+## Owner decisions before M4–M7
+
+- Tracing: Langfuse Cloud conflicts with the no-hosted-service rule. Default
+  until decided: local OpenTelemetry output, with Langfuse as an optional OTLP
+  destination later.
+- Which single model provider gets the first real adapter and smoke test.
+- Sheets and Notion: interfaces only, or one real adapter with a test account.
+- Whether the `embeddings` table and SimHash stay in v1; no M0–M7 step reads them.
 
 ## Work queue and proof
 

@@ -24,6 +24,10 @@ name or description; ties sort by repository name. This is a baseline ranking,
 not a verified relevance judgment. A rerun needs a new output directory.
 The demo is deliberately labeled offline, even if you supply different input.
 
+`tests/fixtures/github_search/2026-12-03/` holds real GitHub Search responses
+recorded once for tests, plus an unlabeled candidate sheet. Nothing reads GitHub
+at run time, and no relevance labels exist yet.
+
 ## What exists and what does not
 
 | Works now | Still to build and prove |

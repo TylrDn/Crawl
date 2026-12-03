@@ -13,6 +13,12 @@
   discovery, not dependency-admission rules. A discovered project's license
   does not grant permission to import its code.
 
+- **Build order (2026-12-03):** overnight change covers baseline through M3;
+  M4–M7 follows as a separate change from a fresh checkout.
+- **Recorded fixtures:** exact GitHub Search bodies with an allow-list of
+  response headers. They include public owner logins, numeric IDs and avatar
+  URLs (192 of 300 results are user-owned), and no email addresses.
+
 - Orchestration: Temporal (durable execution, replay recovery, signals for human approval) chosen for long-term growth over Prefect or a Postgres job queue. Accepted cost: determinism rules and more services to operate.
 - License: Apache-2.0 (patent grant; matches ecosystem). Crawl4AI adds an attribution condition; tracked in NOTICE.
 - Model access: in-house ModelClient with thin adapters. LiteLLM rejected after compromised releases in March and October 2026.
