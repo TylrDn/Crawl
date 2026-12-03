@@ -3,12 +3,15 @@ import pytest
 from crawl.db import applied, migrate, rollback
 
 TABLES = {
+    "approvals",
+    "audit_log",
     "blobs",
     "claim_evidence",
     "claims",
     "embeddings",
     "evidence",
     "model_usage",
+    "outbound_actions",
     "repos",
     "run_manifest",
     "runs",
@@ -17,7 +20,7 @@ TABLES = {
 }
 
 
-ALL = ["0001_init", "0002_jobs", "0003_usage"]
+ALL = ["0001_init", "0002_jobs", "0003_usage", "0004_exports"]
 
 
 def tables(conn):

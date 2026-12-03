@@ -328,3 +328,150 @@ def test_job_steps_are_traced_with_model_and_tool_calls_nested_inside(env):
         assert children and all(by_id[s.parent.span_id].name == parent for s in children)
     evaluate = next(s for s in spans if s.name == "job.evaluate_run")
     assert evaluate.attributes["run_id"] == result["run_id"]
+
+
+# --- export behind the approval gate (M6) ---------------------------------------
+
+
+def export_deps(env):
+    from crawl.approval import CsvFileExporter
+
+    return recorded_deps(env["blobs"], exporters={"csv": CsvFileExporter(env["tmp"] / "exports")})
+
+
+def exported(env):
+    directory = env["tmp"] / "exports"
+    return sorted(p.name for p in directory.iterdir()) if directory.exists() else []
+
+
+async def pending_export(handle):
+    """Wait until the job is holding an export for approval; return what it is holding."""
+    for _ in range(150):
+        status = await handle.query(DiscoveryWorkflow.status)
+        if status["stage"] == "awaiting approval":
+            return status["export"]
+        await asyncio.sleep(0.2)
+    raise AssertionError(f"job never asked for approval: {status}")
+
+
+def export_params(**kw):
+    return params(export_kind="csv", export_destination="ranking.csv", **kw)
+
+
+def audit(env):
+    return [r[0] for r in env["pg"].run("SELECT event FROM audit_log ORDER BY id")]
+
+
+def test_export_waits_for_approval_of_the_exact_payload_then_writes_it(env):
+    import hashlib
+
+    from crawl.workflows import ExportDecision
+
+    async def body(client):
+        handle = await start(client, env, export_params())
+        pending = await pending_export(handle)
+        before = exported(env)
+        decision = ExportDecision(pending["action_id"], pending["payload_sha256"], "taylor")
+        await handle.signal(DiscoveryWorkflow.approve, decision)
+        return pending, before, await handle.result()
+
+    pending, before, result = asyncio.run(with_worker(env, export_deps(env), body))
+    assert before == [] and exported(env) == ["ranking.csv"]
+    written = (env["tmp"] / "exports/ranking.csv").read_bytes()
+    assert hashlib.sha256(written).hexdigest() == pending["payload_sha256"]
+    assert written.startswith(b"rank,repository,score") and pending["rows"] == result["candidates"]
+    assert result["export"]["status"] == "executed" and result["export"]["refused"] == 0
+    assert audit(env) == ["export_requested", "export_approved", "export_executed"]
+    approver = env["pg"].run("SELECT approver FROM approvals")
+    assert approver == [["taylor"]]
+
+
+def test_an_approval_for_another_payload_is_refused_and_the_job_keeps_waiting(env):
+    from crawl.workflows import ExportDecision
+
+    async def body(client):
+        handle = await start(client, env, export_params())
+        pending = await pending_export(handle)
+        await handle.signal(
+            DiscoveryWorkflow.approve, ExportDecision(pending["action_id"], "f" * 64, "mallory")
+        )
+        await asyncio.sleep(2.0)
+        held = (exported(env), (await handle.query(DiscoveryWorkflow.status))["stage"])
+        right = ExportDecision(pending["action_id"], pending["payload_sha256"], "taylor")
+        await handle.signal(DiscoveryWorkflow.approve, right)
+        return held, await handle.result()
+
+    held, result = asyncio.run(with_worker(env, export_deps(env), body))
+    assert held == ([], "awaiting approval")
+    assert result["export"]["status"] == "executed" and result["export"]["refused"] == 1
+    assert audit(env) == [
+        "export_requested",
+        "approval_refused",
+        "export_approved",
+        "export_executed",
+    ]
+
+
+def test_a_rejected_export_writes_nothing(env):
+    from crawl.workflows import ExportDecision
+
+    async def body(client):
+        handle = await start(client, env, export_params())
+        pending = await pending_export(handle)
+        no = ExportDecision(pending["action_id"], pending["payload_sha256"], "taylor", "not now")
+        await handle.signal(DiscoveryWorkflow.reject, no)
+        return await handle.result()
+
+    result = asyncio.run(with_worker(env, export_deps(env), body))
+    assert result["status"] == "completed" and result["export"]["status"] == "rejected"
+    assert exported(env) == [] and audit(env) == ["export_requested", "export_rejected"]
+
+
+def test_an_expired_approval_is_refused_at_execution(env):
+    from crawl.workflows import ExportDecision
+
+    async def body(client):
+        handle = await start(client, env, export_params(approval_ttl_seconds=0))
+        pending = await pending_export(handle)
+        ok = ExportDecision(pending["action_id"], pending["payload_sha256"], "taylor")
+        await handle.signal(DiscoveryWorkflow.approve, ok)
+        await asyncio.sleep(2.0)
+        stage = (await handle.query(DiscoveryWorkflow.status))["stage"]
+        await handle.signal(DiscoveryWorkflow.kill)
+        return stage, await handle.result()
+
+    stage, result = asyncio.run(with_worker(env, export_deps(env), body))
+    assert stage == "awaiting approval" and result["status"] == "killed"
+    assert exported(env) == [] and "export_refused" in audit(env)
+
+
+def test_the_kill_switch_ends_a_job_that_is_waiting_for_approval(env):
+    async def body(client):
+        handle = await start(client, env, export_params())
+        await pending_export(handle)
+        await handle.signal(DiscoveryWorkflow.kill)
+        return await handle.result()
+
+    result = asyncio.run(with_worker(env, export_deps(env), body))
+    assert result["status"] == "killed" and exported(env) == []
+    assert audit(env) == ["export_requested"]
+
+
+def test_an_export_nobody_approves_times_out_unwritten(env):
+    async def body(client):
+        handle = await start(client, env, export_params(approval_wait_seconds=2))
+        return await handle.result()
+
+    result = asyncio.run(with_worker(env, export_deps(env), body))
+    assert result["status"] == "completed" and result["export"]["status"] == "timed_out"
+    assert exported(env) == []
+
+
+def test_an_export_kind_with_no_exporter_fails_the_job_instead_of_guessing(env):
+    async def body(client):
+        handle = await start(client, env, params(export_kind="sheets", export_destination="x"))
+        with pytest.raises(WorkflowFailureError):
+            await handle.result()
+
+    asyncio.run(with_worker(env, export_deps(env), body))
+    assert audit(env) == [] and exported(env) == []

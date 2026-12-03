@@ -123,8 +123,16 @@ def persist(
                 r=run_id,
                 m=json.dumps(manifest, sort_keys=True),
             )
-        for row in evaluation.ranked:
+        for position, row in enumerate(evaluation.ranked):
             repo_id = store.upsert_repo(row.full_name)
+            final = {
+                "missing": row.score.missing,
+                "position": position,
+                "evidence_id": row.evidence_id,
+                "pointer": row.pointer,
+                "query": row.query,
+                "search_rank": row.search_rank,
+            }
             kinds = {**row.parts, "stack_fit": row.fit, "final": row.score.value}
             for kind, value in kinds.items():
                 if value is not None:
@@ -135,7 +143,7 @@ def persist(
                         p=repo_id,
                         k=kind,
                         v=value,
-                        d=json.dumps({"missing": row.score.missing} if kind == "final" else {}),
+                        d=json.dumps(final if kind == "final" else {}),
                     )
             for claim, verdict in row.claims:
                 claim_id = run(

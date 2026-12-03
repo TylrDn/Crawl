@@ -5,22 +5,24 @@ once per workflow id, and evaluation is persisted once with its summary.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
 from crawl.agents import expand_goal
+from crawl.approval import ApprovalError, Exporter, approve, execute, reject, request_export
 from crawl.blobs import BlobStore
 from crawl.discover import candidates_for_run, discover
 from crawl.evaluate import evaluate, persist
+from crawl.export import ranking_csv
 from crawl.github import GitHubClient
 from crawl.manifest import build_manifest
 from crawl.model import Router
 from crawl.store import Store
 from crawl.trace import span
-from crawl.workflows import BatchRequest, EvaluateRequest
+from crawl.workflows import BatchRequest, EvaluateRequest, ExportRequest
 
 
 @dataclass
@@ -31,6 +33,7 @@ class Deps:
     blobs: BlobStore
     github: Callable[[], GitHubClient]
     router: Callable[[float], Router]  # given what the run has already spent, in USD
+    exporters: dict[str, Exporter] = field(default_factory=dict)  # by kind; empty: no exports
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
 
 
@@ -39,7 +42,16 @@ class Activities:
         self.deps = deps
 
     def all(self) -> list:
-        return [self.create_run, self.expand_goal, self.discover_batch, self.evaluate_run]
+        return [
+            self.create_run,
+            self.expand_goal,
+            self.discover_batch,
+            self.evaluate_run,
+            self.request_export,
+            self.approve_export,
+            self.reject_export,
+            self.execute_export,
+        ]
 
     def _store(self) -> Store:
         return Store(self.deps.connect(), self.deps.blobs)
@@ -159,5 +171,84 @@ class Activities:
                 )
                 persist(store, request.run_id, evaluation, manifest=manifest)
                 return summary
+            finally:
+                store.conn.close()
+
+    @activity.defn(name="request_export")
+    def request_export(self, request: ExportRequest) -> dict:
+        """Build the export from stored results and queue it as pending. Writes nothing out."""
+        with span("job.request_export", run_id=request.run_id, kind=request.kind):
+            if request.kind not in self.deps.exporters:
+                raise ValueError(f"this worker has no exporter of kind {request.kind!r}")
+            store = self._store()
+            try:
+                payload = ranking_csv(store, request.run_id)
+                action = request_export(
+                    store,
+                    request.run_id,
+                    request.kind,
+                    request.destination,
+                    payload,
+                    now=self.deps.now(),
+                )
+            finally:
+                store.conn.close()
+            rows = payload.count(b"\n") - 1
+            return {"action_id": action.id, "payload_sha256": action.payload_sha256, "rows": rows}
+
+    @activity.defn(name="approve_export")
+    def approve_export(self, action_id: int, payload_sha256: str, approver: str, ttl: int) -> dict:
+        with span("job.approve_export", action_id=action_id):
+            store = self._store()
+            try:
+                approve(
+                    store,
+                    action_id,
+                    payload_sha256,
+                    approver,
+                    now=self.deps.now(),
+                    ttl=timedelta(seconds=ttl),
+                )
+            except ApprovalError as refusal:
+                return {"ok": False, "reason": str(refusal)}
+            finally:
+                store.conn.close()
+            return {"ok": True, "reason": ""}
+
+    @activity.defn(name="reject_export")
+    def reject_export(self, action_id: int, approver: str, reason: str) -> None:
+        with span("job.reject_export", action_id=action_id):
+            store = self._store()
+            try:
+                reject(store, action_id, approver, reason, now=self.deps.now())
+            except ApprovalError:
+                pass  # already rejected or executed: nothing left to refuse
+            finally:
+                store.conn.close()
+
+    @activity.defn(name="execute_export")
+    def execute_export(self, action_id: int) -> dict:
+        """Send the approved payload at most once.
+
+        If an earlier attempt consumed the approval and then died, the write is
+        not repeated: the result says it could not be confirmed.
+        """
+        with span("job.execute_export", action_id=action_id) as current:
+            store = self._store()
+            try:
+                ((kind, executed_at, receipt),) = store.conn.run(
+                    "SELECT kind, executed_at, receipt FROM outbound_actions WHERE id = :i",
+                    i=action_id,
+                )
+                if executed_at is not None:
+                    return {"ok": True, "confirmed": receipt is not None, "receipt": receipt}
+                try:
+                    receipt = execute(
+                        store, action_id, self.deps.exporters[kind], now=self.deps.now()
+                    )
+                except ApprovalError as refusal:
+                    current.set("refusal", str(refusal))
+                    return {"ok": False, "confirmed": False, "receipt": None}
+                return {"ok": True, "confirmed": True, "receipt": receipt}
             finally:
                 store.conn.close()

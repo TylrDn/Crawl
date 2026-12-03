@@ -66,6 +66,13 @@
   commit, lockfile hash, model names, prompt hashes, input blob hashes, scoring
   date and ranking hash; `reproduce` recomputes the ranking from stored
   evidence. Reproduction is exact only with deterministic models.
+- **Exports and approval (M6):** CSV is the only exporter, writing into one
+  local directory. Sheets and Notion are an `Exporter` interface with no
+  implementation. An export runs only against an unexpired, unused approval
+  bound to the payload's SHA-256, and is at most once: the approval is consumed
+  before the write, so a failed or interrupted write needs a new decision.
+  Approver names are recorded as given; nothing authenticates who sends the
+  approve signal, which is a deployment decision still to make.
 - **Services:** Valkey (BSD-3-Clause) for the shared quota service. Remove
   legacy Temporal auto-setup and optional UI/storage images from the default
   stack. Add supported, digest-pinned Temporal deployment at M4 with its own roles.
