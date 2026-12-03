@@ -9,17 +9,13 @@ dependencies = [
   "httpx",
   "trafilatura",
   "selectolax",
-  "scrapy",
   "pydantic",
   "pyyaml",
   "psycopg[binary]",
   "pgvector",
   "redis",
-  "boto3",
-  "crawl4ai",
-  "litellm",
-  "langfuse",
   "opentelemetry-sdk",
+  "langfuse",
 ]
 
 [dependency-groups]

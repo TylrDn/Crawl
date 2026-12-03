@@ -1,0 +1,7 @@
+Crawl
+Copyright 2026 Taylor Dean
+
+Licensed under the Apache License, Version 2.0.
+
+Planned third-party attribution (applies once the dependency is added in M8):
+This project uses Crawl4AI (https://github.com/unclecode/crawl4ai) for web data extraction.
