@@ -55,6 +55,17 @@
   small summaries cross the workflow boundary. Candidates are rebuilt from
   stored evidence. After `batches_per_run` batches the job continues as new.
   Workers connect as a member of `crawl_app` (SELECT and INSERT only).
+- **Tracing (M5):** opentelemetry-sdk 1.45.2 (Apache-2.0, with
+  opentelemetry-api and semantic-conventions). Output is a local JSON-lines
+  file; nothing is uploaded and Langfuse is not wired in. Spans carry hashes,
+  sizes and outcomes only: attribute names that could hold a secret, prompt or
+  body are refused in code.
+- **Cost and manifest (M5):** each billed model call is a `model_usage` row, and
+  a step's budget starts from what the run already spent. Usage from an
+  attempt that crashes before it records is lost. The run manifest stores the
+  commit, lockfile hash, model names, prompt hashes, input blob hashes, scoring
+  date and ranking hash; `reproduce` recomputes the ranking from stored
+  evidence. Reproduction is exact only with deterministic models.
 - **Services:** Valkey (BSD-3-Clause) for the shared quota service. Remove
   legacy Temporal auto-setup and optional UI/storage images from the default
   stack. Add supported, digest-pinned Temporal deployment at M4 with its own roles.

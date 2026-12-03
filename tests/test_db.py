@@ -8,6 +8,7 @@ TABLES = {
     "claims",
     "embeddings",
     "evidence",
+    "model_usage",
     "repos",
     "run_manifest",
     "runs",
@@ -16,7 +17,7 @@ TABLES = {
 }
 
 
-ALL = ["0001_init", "0002_jobs"]
+ALL = ["0001_init", "0002_jobs", "0003_usage"]
 
 
 def tables(conn):

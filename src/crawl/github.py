@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from crawl.trace import span
+
 API = "https://api.github.com"
 API_RESULT_LIMIT = 1000  # Search serves only the first 1000 results
 REPO_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+")
@@ -187,7 +189,10 @@ class GitHubClient:
                 run.stop_reason, run.retry_after = "rate_limited", wait
                 return run
             params = {"q": query, "per_page": per_page, "page": number}
-            response = self._http.get("/search/repositories", params=params)
+            with span("tool.github.search", query=query, page=number, per_page=per_page) as now:
+                response = self._http.get("/search/repositories", params=params)
+                now.set("status", response.status_code)
+                now.set("response_bytes", len(response.content))
             run.pages.append(
                 Page(number, response.status_code, dict(response.headers), response.content)
             )
@@ -238,7 +243,9 @@ class GitHubClient:
         if wait is not None:
             return ApiResponse("deferred", None, {}, b"", wait)
         headers = {"If-None-Match": etag} if etag else {}
-        response = self._http.get(path, headers=headers)
+        with span("tool.github.get", path=path, conditional=bool(etag)) as now:
+            response = self._http.get(path, headers=headers)
+            now.set("status", response.status_code)
         status, found = response.status_code, dict(response.headers)
         wait = self._backoff("github:core", response)
         if status == 304:

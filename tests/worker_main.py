@@ -52,7 +52,7 @@ def recorded_deps(blob_dir: Path, stall: Path | None = None, **overrides) -> Dep
         return Router(
             small=FakeModel(lambda p: {"queries": ["deep research agent"]}),
             strong=FakeModel(describing_model, name="fake-strong"),
-            budget=Budget(100.0),
+            budget=Budget(100.0, spent=spent),
             sleep=lambda s: None,
         )
 

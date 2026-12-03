@@ -295,3 +295,36 @@ def test_the_job_runs_as_the_restricted_application_role(env):
     result = asyncio.run(with_worker(env, deps, body))
     assert result["status"] == "completed" and count(pg, "evidence") == 2
     assert count(pg, "claims") == result["claims"] > 0
+
+
+def test_job_steps_are_traced_with_model_and_tool_calls_nested_inside(env):
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    from crawl import trace
+
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    trace.configure(provider)
+    try:
+
+        async def body(client):
+            return await (await start(client, env, params())).result()
+
+        result = asyncio.run(with_worker(env, recorded_deps(env["blobs"]), body))
+    finally:
+        trace.configure(None)
+    spans = exporter.get_finished_spans()
+    by_id = {s.context.span_id: s for s in spans}
+    steps = {s.name for s in spans if s.name.startswith("job.")}
+    assert steps == {"job.create_run", "job.discover_batch", "job.evaluate_run"}
+    for child, parent in (
+        ("model.call", "job.evaluate_run"),
+        ("tool.github.search", "job.discover_batch"),
+    ):
+        children = [s for s in spans if s.name == child]
+        assert children and all(by_id[s.parent.span_id].name == parent for s in children)
+    evaluate = next(s for s in spans if s.name == "job.evaluate_run")
+    assert evaluate.attributes["run_id"] == result["run_id"]
