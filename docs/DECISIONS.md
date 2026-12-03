@@ -23,6 +23,17 @@
   `origin` of live, recorded or synthetic. Each is exactly one of stored bytes,
   a 304 pointer to an earlier observation, or a recorded refusal. SimHash is a
   near-duplicate hint only; sources are never merged on similarity.
+- **HTTP and quota clients (M2):** httpx 0.28.1 (BSD-3-Clause; pulls httpcore
+  BSD-3-Clause, h11 MIT, anyio MIT, idna BSD-3-Clause, typing-extensions
+  PSF-2.0, certifi MPL-2.0, a CA data bundle) and valkey 6.2.0 (MIT). The
+  cooldown selected 0.28.1 because 0.29.0 was under seven days old.
+- **Fetch policy (M2):** only ports 80 and 443; every hop is re-resolved,
+  checked and pinned to the checked address; robots.txt 4xx means no rules,
+  anything else (5xx, 429, network error) means do not crawl. The fetcher never
+  sleeps through a server block: it records it for all workers and defers.
+- **Not built in M2:** HTML extraction (trafilatura/selectolax) and GraphQL
+  metadata batching. Neither has an acceptance test in the overnight contract
+  and neither has recorded data to test against.
 - **Services:** Valkey (BSD-3-Clause) for the shared quota service. Remove
   legacy Temporal auto-setup and optional UI/storage images from the default
   stack. Add supported, digest-pinned Temporal deployment at M4 with its own roles.

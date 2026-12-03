@@ -30,3 +30,18 @@ def pg():
     conn.run("CREATE SCHEMA public")
     yield conn
     conn.close()
+
+
+@pytest.fixture
+def valkey_clients():
+    """Two independent connections to the disposable Valkey, as two workers would hold."""
+    import valkey
+
+    clients = [valkey.Valkey(host="127.0.0.1", port=56379, socket_timeout=5) for _ in range(2)]
+    try:
+        clients[0].flushdb()
+    except Exception as exc:  # noqa: BLE001
+        unavailable(f"Valkey on 127.0.0.1:56379: {exc}")
+    yield clients
+    for client in clients:
+        client.close()
