@@ -6,6 +6,15 @@
   the milestones that exercise them. `uv.lock` records resolved Python packages.
 - **Secret scan:** Gitleaks CLI (MIT), pinned release archive checked by SHA-256
   before extraction. It scans the tracked tree, not the entire Git history.
+- **Advisory audit:** `security/advisories.json` is an OSV snapshot of the
+  locked versions, refreshed by hand with `scripts/refresh_advisories.py`. The
+  audit fails when it is missing, older than 14 days, or does not cover a
+  locked version. pytest moved 8.4.2 -> 9.2.0 for GHSA-6w46-j5rx-g56g.
+- **License review:** `security/licenses.json` lists every locked package.
+  GPL and AGPL fail; installed metadata is checked as well as the review.
+- **Hooks and updates:** pre-commit uses local hooks only (no hook downloads).
+  Dependabot proposes uv and Actions updates with a 7-day cooldown; Compose
+  image digests are updated by hand.
 - **Services:** Valkey (BSD-3-Clause) for the shared quota service. Remove
   legacy Temporal auto-setup and optional UI/storage images from the default
   stack. Add supported, digest-pinned Temporal deployment at M4 with its own roles.

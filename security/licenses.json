@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-03",
+  "note": "Reviewed against each distribution's declared metadata. Add a row with every new locked package.",
+  "packages": {
+    "colorama": "BSD-3-Clause",
+    "iniconfig": "MIT",
+    "packaging": "Apache-2.0 OR BSD-2-Clause",
+    "pluggy": "MIT",
+    "pygments": "BSD-2-Clause",
+    "pytest": "MIT",
+    "ruff": "MIT"
+  }
+}
