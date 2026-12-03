@@ -73,6 +73,11 @@
   before the write, so a failed or interrupted write needs a new decision.
   Approver names are recorded as given; nothing authenticates who sends the
   approve signal, which is a deployment decision still to make.
+- **CI hardening (M7):** the audit also fails when a runtime package is missing
+  from NOTICE. The eval step applies `tests/golden/floors.json` once it exists;
+  no floor is recorded because there are no labels to derive one from. A
+  manually triggered `release-gate` job fails until every held-out top 10 is
+  judged. The injection suite runs as its own CI step.
 - **Services:** Valkey (BSD-3-Clause) for the shared quota service. Remove
   legacy Temporal auto-setup and optional UI/storage images from the default
   stack. Add supported, digest-pinned Temporal deployment at M4 with its own roles.

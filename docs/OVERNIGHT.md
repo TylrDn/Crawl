@@ -20,9 +20,8 @@ not an acceptance criterion.
 
 ## Tonight's boundary and inputs
 
-- **Stop line: M3.** M4–M7 is a separate later change, started from a fresh
-  checkout of main after the M3 PR is reviewed. Their rows below are reference
-  only tonight.
+- **Stop line: M3 for the first change; M4–M7 followed as a second change.**
+  Both are built. M8 is not authorized by either.
 - **Docker:** the daemon may not be running in a cloud sandbox. Start `dockerd`
   before `docker compose up --wait`. If it cannot start, record the M1
   integration evidence as not run; do not substitute an in-memory fake.

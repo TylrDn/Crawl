@@ -81,8 +81,31 @@ def check_licenses(
     return errors
 
 
+def runtime_packages(root: Path) -> list[str]:
+    """Third-party packages the project ships with: its dependencies and theirs, not dev tools."""
+    packages = {p["name"]: p for p in tomllib.loads((root / "uv.lock").read_text())["package"]}
+    project = next(p for p in packages.values() if "registry" not in p.get("source", {}))
+    pending = [d["name"] for d in project.get("dependencies", [])]
+    seen: set[str] = set()
+    while pending:
+        name = pending.pop()
+        if name not in seen:
+            seen.add(name)
+            pending += [d["name"] for d in packages[name].get("dependencies", [])]
+    return sorted(seen)
+
+
+def check_notice(root: Path) -> list[str]:
+    notice = (root / "NOTICE").read_text()
+    return [
+        f"NOTICE has no attribution for runtime package {name}"
+        for name in runtime_packages(root)
+        if not re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w.-])", notice)
+    ]
+
+
 if __name__ == "__main__":
-    problems = check_advisories(ROOT, date.today()) + check_licenses(ROOT)
+    problems = check_advisories(ROOT, date.today()) + check_licenses(ROOT) + check_notice(ROOT)
     if problems:
         raise SystemExit("\n".join(problems))
-    print(f"Advisory and license audit passed for {len(locked(ROOT))} locked packages.")
+    print(f"Advisory, license and NOTICE audit passed for {len(locked(ROOT))} locked packages.")

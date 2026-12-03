@@ -2,10 +2,11 @@
 
 Build in order. A milestone is done only when its acceptance tests pass, lint is clean, and the golden-set eval has not regressed.
 
-Status: M1 acceptance tests pass. M0, M2 and M3 are implemented and tested on
-recorded and synthetic inputs but are not complete: M0 and M3 lack human
-labels, M2 lacks extraction and GraphQL batching, and nothing has run live.
-M4–M7 are not started. See the README table. [Overnight gates and handoff](docs/OVERNIGHT.md) supplement
+Status: M1, M4, M5 and M6 acceptance tests pass on disposable local services.
+M0, M2, M3 and M7 are implemented and tested but not complete: M0, M3 and the
+M7 eval regression gate lack human labels, and M2 lacks extraction and GraphQL
+batching. Everything is proven on recorded and synthetic inputs with stand-in
+models; nothing has run live. M8 is not started. See the README table. [Overnight gates and handoff](docs/OVERNIGHT.md) supplement
 the acceptance tests below. Do not substitute fixture agreement for relevance.
 
 Assumed defaults (change in docs/DECISIONS.md): v1 target is repo discovery for personal/research use; model budget about 50 USD/month; runs on a single Docker host; Temporal for orchestration.

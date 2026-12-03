@@ -193,11 +193,34 @@ def comparison_report(
     return report
 
 
+def regression_errors(report: dict, floors: dict) -> list[str]:
+    """Compare held-out results with recorded floors. Unjudged queries never pass.
+
+    `floors` maps a system to {"mean_precision_at_k": value}. Set a floor from a
+    labeled run and raise it deliberately; never lower one to make a change pass.
+    """
+    errors = []
+    for system, floor in sorted(floors.items()):
+        held = [q["systems"][system] for q in report["queries"] if q["split"] == "held_out"]
+        values = [q["precision_at_k"] for q in held]
+        if not values:
+            errors.append(f"{system} has no held-out queries to evaluate")
+        elif None in values:
+            errors.append(f"{system} has held-out queries without a fully judged top k")
+        elif (mean := sum(values) / len(values)) < floor["mean_precision_at_k"]:
+            errors.append(
+                f"{system} mean precision@k on held-out queries is {mean:.3f}, "
+                f"below the floor {floor['mean_precision_at_k']:.3f}"
+            )
+    return errors
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capture", type=Path, required=True)
     parser.add_argument("--labels", type=Path)
     parser.add_argument("--as-of", type=date.fromisoformat, required=True, help="scoring date")
+    parser.add_argument("--floors", type=Path, help="JSON of recorded floors; fail below them")
     parser.add_argument("--release", action="store_true", help="exit 1 unless the gate is green")
     args = parser.parse_args()
     report = comparison_report(args.capture, args.labels, as_of=args.as_of)
@@ -205,6 +228,10 @@ def main() -> None:
         for system in query["systems"].values():
             del system["pool"]  # keep the printed report readable
     print(json.dumps(report, indent=2))
+    if args.floors:
+        problems = regression_errors(report, json.loads(args.floors.read_text()))
+        if problems:
+            raise SystemExit("\n".join(problems))
     if args.release and report["release_gate"] != "green":
         raise SystemExit(1)
 

@@ -2,6 +2,7 @@ name: Offline foundation
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -30,6 +31,10 @@ jobs:
           export CRAWL_TEST_PASSWORD="$password"  # later steps read it from GITHUB_ENV
           docker compose up --wait --wait-timeout 180
           test "$(docker compose exec -T valkey valkey-cli ping)" = PONG
+      - name: Prompt-injection suite
+        run: uv run --offline --frozen pytest -q tests/injection
+        env:
+          CRAWL_REQUIRE_SERVICES: "1"
       - name: Tests (a missing service fails instead of skipping)
         run: uv run --offline --frozen pytest -q
         env:
@@ -38,8 +43,13 @@ jobs:
         if: always()
         run: docker compose down -v
       - run: uv run --offline --frozen crawl --input tests/fixtures/search.json --out data/demo --terms crawler evidence
-      - name: Report the plain-search baseline (quality gate stays red without labels)
-        run: uv run --offline --frozen python -m crawl.evals --capture tests/fixtures/github_search/2026-12-03 --as-of 2026-12-03
+      - name: Eval report, and the regression gate once floors are recorded
+        shell: bash
+        run: |
+          args=(--capture tests/fixtures/github_search/2026-12-03 --as-of 2026-12-03)
+          if [ -f tests/golden/labels-v1.csv ]; then args+=(--labels tests/golden/labels-v1.csv); fi
+          if [ -f tests/golden/floors.json ]; then args+=(--floors tests/golden/floors.json); fi
+          uv run --offline --frozen python -m crawl.evals "${args[@]}"
       - name: Scan tracked source for secrets
         shell: bash
         run: |
@@ -51,3 +61,23 @@ jobs:
           mkdir scan
           git -C "$GITHUB_WORKSPACE" archive HEAD | tar -x -C scan
           ./gitleaks dir scan --redact --no-banner
+  # Run by hand before a release. Red until human labels judge every held-out top 10.
+  release-gate:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          version: "0.13.4"
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Quality gate on held-out queries
+        shell: bash
+        run: |
+          args=(--capture tests/fixtures/github_search/2026-12-03 --as-of 2026-12-03 --release)
+          if [ -f tests/golden/labels-v1.csv ]; then args+=(--labels tests/golden/labels-v1.csv); fi
+          uv run --offline --frozen python -m crawl.evals "${args[@]}"
