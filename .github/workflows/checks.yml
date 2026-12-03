@@ -40,7 +40,7 @@ jobs:
         env:
           CRAWL_REQUIRE_SERVICES: "1"
       - name: Stop disposable services
-        if: always()
+        if: always() && env.CRAWL_TEST_PASSWORD != ''
         run: docker compose down -v
       - run: uv run --offline --frozen crawl --input tests/fixtures/search.json --out data/demo --terms crawler evidence
       - name: Eval report, and the regression gate once floors are recorded
