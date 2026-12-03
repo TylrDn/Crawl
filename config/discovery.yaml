@@ -1,0 +1,24 @@
+goal: "open-source crawlers and agent frameworks for AI research pipelines"
+budget:
+  usd: 5
+  max_pages: 500
+  max_queries: 12
+filters:
+  languages: [Python, TypeScript]
+  min_stars: 100
+  pushed_within_days: 365
+  licenses: [MIT, Apache-2.0, BSD-3-Clause, BSD-2-Clause]
+scoring_weights:
+  license: 0.20
+  maintenance: 0.25
+  adoption: 0.15
+  docs_tests: 0.15
+  stack_fit: 0.25
+verification:
+  min_independent_sources: 2
+fetch:
+  respect_robots: true
+  per_host_min_interval_seconds: 2
+export:
+  format: csv
+  require_approval: true
